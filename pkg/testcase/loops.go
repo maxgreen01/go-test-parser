@@ -75,7 +75,7 @@ var _ ControlFlowStatement = (*Loop)(nil)
 
 // Creates a Loop instance, and analyzes the loop's inner statements in a depth-first traversal to detect nested control flow statements
 // and metadata features.
-func CreateLoop(stmt dst.Node, cfa *controlFlowAnalyzer) *Loop {
+func CreateLoop(stmt dst.Stmt, cfa *controlFlowAnalyzer) *Loop {
 	enclosingFuncs, _ := cfa.tc.GetEnclosingFunctions(stmt)
 	loop := &Loop{
 		Content:    asttools.NodeToString(stmt),
@@ -99,6 +99,8 @@ func CreateLoop(stmt dst.Node, cfa *controlFlowAnalyzer) *Loop {
 
 		// Manually search for nested statements
 		loop.NestedStatements = cfa.analyzeNested([]dst.Node{loopStmt.Init, loopStmt.Cond, loopStmt.Post, loopStmt.Body}, &loop.FeatureSet)
+	default:
+		return loop
 	}
 
 	// Bubble up detected metadata features from nested control flow statements
@@ -217,14 +219,10 @@ func RegisterNode(fs *features.FeatureSet, node dst.Node, tc *TestCase, nodeToEx
 		// Note: `panic` calls would be detected here (or in categorizeCallExpr)
 	case *dst.AssignStmt:
 		for _, lhs := range n.Lhs {
-			if isExternalMutation(lhs, tc, fs.Scope) {
-				fs.DoesExternalMutation = true
-			}
+			registerMutation(fs, lhs, tc)
 		}
 	case *dst.IncDecStmt:
-		if isExternalMutation(n.X, tc, fs.Scope) {
-			fs.DoesExternalMutation = true
-		}
+		registerMutation(fs, n.X, tc)
 	case *dst.ReturnStmt:
 		// A return statement is considered an early exit if it exits the same function enclosing the relevant block itself.
 		// By contrast, a return statement in a helper function would not exit the function where the block is located.
@@ -295,43 +293,45 @@ func categorizeCallExpr(callExpr *dst.CallExpr, tc *TestCase) features.TestPhase
 	return features.TestPhaseUnknown
 }
 
-// Determines if an expression involves modifying a variable defined outside the loop's scope.
-// This may struggle with side effects of function calls, as it only checks the location where the base identifier is defined.
-func isExternalMutation(expr dst.Expr, tc *TestCase, loopScope *types.Scope) bool {
-	if loopScope == nil || expr == nil {
-		return false
+// Determines if an expression involves modifying a variable defined outside the block's scope, and (if applicable)
+// records the mutated object so it can be checked later by this block's ancestors as a form of bubbling up the feature.
+func registerMutation(fs *features.FeatureSet, expr dst.Expr, tc *TestCase) {
+	if fs == nil || expr == nil || tc == nil {
+		return
 	}
 
 	// Find the "base" variable being modified
 	ident := asttools.GetRootIdent(expr, nil)
 	if ident == nil || ident.Name == "_" {
-		return false // Not enough information
+		return // Not enough information
 	}
 
 	// Find the definition of the variable
 	obj := tc.ObjectOf(ident)
 	if obj == nil {
-		return false // Could not find the definition, but not necessarily because it's external
+		return // Could not find the definition, but not necessarily because it's external
 	}
 
 	// If the modifying expression and variable declaration are located inside the same innermost function, the mutation
-	// is local to that helper and is therefore not external, even though it's outside the loop's direct scope. This
-	// doesn't apply when they're in both in the test function itself, since that would follow the normal scoping check.
+	// is local to that function and is therefore not external, even though it's outside the block's direct scope. This
+	// doesn't apply when they're both in the test function itself, since that would follow the normal scoping rules.
 	if exprFuncs, _ := tc.GetEnclosingFunctions(expr); len(exprFuncs) > 0 {
 		if declFuncs, _ := asttools.GetEnclosingFunctions(obj.Pos(), tc.GetPackageFiles()); len(declFuncs) > 0 {
 			exprEnclosing := tc.AstToDst(exprFuncs[0])
 			declEnclosing := tc.AstToDst(declFuncs[0])
 			if exprEnclosing == declEnclosing && exprEnclosing != tc.funcDecl {
-				return false
+				return
 			}
 		}
 	}
 
-	// If the variable being modified is not defined somewhere within the loop's scope, then it's an external mutation
-	if !asttools.IsScopeAncestor(loopScope, obj.Parent()) {
-		return true
+	// Keep track of the mutated object
+	fs.MutatedObjects = append(fs.MutatedObjects, obj)
+
+	// If the variable being modified is not defined somewhere within the block's scope, then it's an external mutation
+	if fs.Scope != nil && !asttools.IsScopeAncestor(fs.Scope, obj.Parent()) {
+		fs.DoesExternalMutation = true
 	}
-	return false
 }
 
 // Determines whether an ExpandedStatement is called from inside a subtest within the bounds of the given container node

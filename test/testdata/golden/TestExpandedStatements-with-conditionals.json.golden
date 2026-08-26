@@ -21,7 +21,7 @@
             "variables": [
               {
                 "name": "got",
-                "source": "if scope",
+                "source": "init statement",
                 "usages": [
                   "variable assignment",
                   "comparison"

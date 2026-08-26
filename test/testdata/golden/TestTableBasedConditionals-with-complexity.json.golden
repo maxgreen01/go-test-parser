@@ -1,7 +1,7 @@
 {
   "ControlFlowStatements": [
     {
-      "content": "for i, tc := range tests {\n\n\t// ======= isolated table-based conditionals =======\n\n\tif tc.shouldErr { // field direct usage\n\t}\n\tif !tc.shouldErr { // field direct usage (with negation)\n\t}\n\tif tc.check != nil { // field comparison against built-in\n\t}\n\tif tc.errorMsg != \"\" { // field comparison against literal\n\t}\n\tif tc.input == packageConst { // field comparison against package constant\n\t}\n\tif tc.input != testConst { // field comparison against local constant\n\t}\n\tif tc.check() { // field function call\n\t}\n\tif len(tc.name) == 0 { // built-in function with field argument\n\t}\n\tif tc.structData.x \u003e 0 { // field struct member access\n\t}\n\tif (\u0026tc.input) != \u0026(*(\u0026tc.want)) { // field usage with pointer operations or parentheses\n\t}\n\tif i%2 == 0 { // loop index variable usage\n\t}\n\tif tests[i].input \u003e 0 { // index-based scenario field access\n\t}\n\n\tif _, ok := tc.anyData.(string); ok { // field type assertion\n\t}\n\tif val, ok := tc.mapData[\"key\"]; ok \u0026\u0026 val \u003e 0 { // field map access\n\t}\n\tif testVar == 10 \u0026\u0026 tc.shouldErr { // AND with table-based part\n\t}\n\tif testVar == 10 || tc.shouldErr { // OR with table-based part\n\t}\n\t// field usage in own initializer, with at least one table-based part\n\tif input, other := tc.input+1, 0; input \u003c other {\n\t}\n\t// regular variable in own initializer, AND with at least one table-based part\n\tif cond := testVar \u003e 0; cond \u0026\u0026 tc.shouldErr {\n\t}\n\t// AND/OR with table-based parts, and at least one table-based part\n\tif testVar == 20 \u0026\u0026 ((testConst == 20 \u0026\u0026 localFunc(tc.want)) || tc.input == 10) {\n\t}\n\t// variables in own initializer, plus AND/OR with at least one table-based part\n\tif one, val := 1, tc.input; one \u003e 0 \u0026\u0026 (testVar == 20 || (tc.shouldErr \u0026\u0026 val \u003c 0)) {\n\t}\n\n\t// ======= non-table-based conditionals =======\n\n\tif testVar == 10 { // regular variable usage alone\n\t}\n\tif testConst == 10 { // constant usage alone\n\t}\n\tif tc.input \u003e testVar { // field comparison against regular variable\n\t}\n\tif localFunc(tc.input) { // user-defined function with field argument\n\t}\n\tif localStruct.act(tc.input) { // function field call from non-scenario struct\n\t}\n\tif strings.Contains(tc.name, \"x\") { // library function\n\t}\n\t// regular variable only in own initializer\n\tif bad := testVar * 2; bad \u003e tc.input {\n\t}\n\t// AND/OR with only non-table-based parts\n\tif testVar == 20 \u0026\u0026 ((testConst == 20 \u0026\u0026 localFunc(tc.want)) || tc.input == testVar) {\n\t}\n\n\t// use of variables from disallowed sources\n\tfor _, loopVar := range []bool{true, false} {\n\t\tif outerIfVar := !loopVar || true; outerIfVar {\n\t\t\tif outerIfVar || loopVar \u0026\u0026 tc.input \u003e testVar || tc.input \u003e packageVar {\n\t\t\t}\n\t\t}\n\t}\n\n\t// ======= table-based clause propagation \u0026 nesting =======\n\n\tif testVar == 40 { // not table-based\n\t} else { // not table-based\n\t}\n\n\tif tc.input == 0 { // table-based\n\t} else { // table-based because in a chain below a table-based clause\n\t}\n\n\tif testVar == 30 { // not table-based\n\t} else if packageConst == 10 { // not table-based\n\t} else if tc.shouldErr { // table-based\n\t} else if testConst \u003c 0 { // not table-based on its own, but table-based because in a chain below a table-based clause\n\t} else { // not table-based on its own, but table-based because in a chain below a table-based clause\n\t}\n\n\tif testVar == 30 { // not table-based\n\t\tif tc.check != nil { // table-based\n\t\t\tif testConst \u003c 0 { // not table-based, but counted toward the length of its table-based parent\n\t\t\t\tif tc.input \u003e 0 { // table-based\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif testConst \u003c 0 { // not table-based\n\t\t}\n\t}\n}",
+      "content": "for i, tc := range tests {\n\n\t// ======= isolated table-based conditionals =======\n\n\tif tc.shouldErr { // field direct usage\n\t}\n\tif !tc.shouldErr { // field direct usage (with negation)\n\t}\n\tif tc.check != nil { // field comparison against built-in\n\t}\n\tif tc.errorMsg != \"\" { // field comparison against literal\n\t}\n\tif tc.input == packageConst { // field comparison against package constant\n\t}\n\tif tc.input != testConst { // field comparison against local constant\n\t}\n\tif tc.check() { // field function call\n\t}\n\tif len(tc.name) == 0 { // built-in function with field argument\n\t}\n\tif tc.structData.x \u003e 0 { // field struct member access\n\t}\n\tif (\u0026tc.input) != \u0026(*(\u0026tc.want)) { // field usage with pointer operations or parentheses\n\t}\n\tif i%2 == 0 { // loop index variable usage\n\t}\n\tif tests[i].input \u003e 0 { // index-based scenario field access\n\t}\n\n\tif _, ok := tc.anyData.(string); ok { // field type assertion\n\t}\n\tif val, ok := tc.mapData[\"key\"]; ok \u0026\u0026 val \u003e 0 { // field map access\n\t}\n\tif testVar == 10 \u0026\u0026 tc.shouldErr { // AND with table-based part\n\t}\n\tif testVar == 10 || tc.shouldErr { // OR with table-based part\n\t}\n\t// field usage in own initializer, with at least one table-based part\n\tif input, other := tc.input+1, 0; input \u003c other {\n\t}\n\t// regular variable in own initializer, AND with at least one table-based part\n\tif cond := testVar \u003e 0; cond \u0026\u0026 tc.shouldErr {\n\t}\n\t// AND/OR with table-based parts, and at least one table-based part\n\tif testVar == 20 \u0026\u0026 ((testConst == 20 \u0026\u0026 localFunc(tc.want)) || tc.input == 10) {\n\t}\n\t// variables in own initializer, plus AND/OR with at least one table-based part\n\tif one, val := 1, tc.input; one \u003e 0 \u0026\u0026 (testVar == 20 || (tc.shouldErr \u0026\u0026 val \u003c 0)) {\n\t}\n\n\t// ======= non-table-based conditionals =======\n\n\tif testVar == 10 { // regular variable usage alone\n\t}\n\tif testConst == 10 { // constant usage alone\n\t}\n\tif tc.input \u003e testVar { // field comparison against regular variable\n\t}\n\tif localFunc(tc.input) { // user-defined function with field argument\n\t}\n\tif localStruct.act(tc.input) { // function field call from non-scenario struct\n\t}\n\tif strings.Contains(tc.name, \"x\") { // library function\n\t}\n\t// regular variable only in own initializer\n\tif bad := testVar * 2; bad \u003e tc.input {\n\t}\n\t// AND/OR with only non-table-based parts\n\tif testVar == 20 \u0026\u0026 ((testConst == 20 \u0026\u0026 localFunc(tc.want)) || tc.input == testVar) {\n\t}\n\n\t// use of variables from disallowed sources\n\tfor _, loopVar := range []bool{true, false} {\n\t\tif outerIfVar := !loopVar || true; outerIfVar {\n\t\t\tif outerIfVar || loopVar \u0026\u0026 tc.input \u003e testVar || tc.input \u003e packageVar {\n\t\t\t}\n\t\t}\n\t}\n\n\t// ======= table-based clause propagation \u0026 nesting =======\n\n\tif testVar == 40 { // not table-based\n\t} else { // not table-based\n\t}\n\n\tif tc.input == 0 { // table-based\n\t} else { // table-based because in a chain below a table-based clause\n\t}\n\n\tif testVar == 30 { // not table-based\n\t} else if packageConst == 10 { // not table-based\n\t} else if tc.shouldErr { // table-based\n\t} else if testConst \u003c 0 { // not table-based on its own, but table-based because in a chain below a table-based clause\n\t} else { // not table-based on its own, but table-based because in a chain below a table-based clause\n\t}\n\n\tif testVar == 30 { // not table-based\n\t\tif tc.check != nil { // table-based\n\t\t\tif testConst \u003c 0 { // not table-based, but counted toward the length of its table-based parent\n\t\t\t\tif tc.input \u003e 0 { // table-based\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif testConst \u003c 0 { // not table-based\n\t\t}\n\t}\n\n\tif val := tc.input; false { // not table-based because condition has no table-based parts\n\t} else if added := val + 1; false { // not table-based because condition has no table-based parts\n\t} else if val := -1; val \u003e 0 { // not table-based because table-based variable is shadowed by one that is not table-based\n\t} else if added \u003e 0 { // table-based using initializer variable from an earlier clause\n\t}\n\n\t// ======= switch statements =======\n\n\t// simple table-based switch expression\n\tswitch tc.input {\n\tcase testVar: // not table-based (`tc.input == testVar`)\n\tcase testConst: // table-based (`tc.input == testConst`)\n\tdefault: // table-based because in a chain below a table-based case\n\t}\n\n\t// more complex table-based switch expression\n\tswitch len(tc.name) + 1 {\n\tcase testVar: // not table-based (`len(tc.name) + 1 == testVar`)\n\tcase 10: // table-based (`len(tc.name) + 1 == 10`)\n\t}\n\n\t// table-based switch expression involving initializer\n\tswitch val := tc.input; val {\n\tcase packageVar: // not table-based (`tc.input == packageVar`)\n\tcase 20: // table-based (`tc.input == 20`)\n\tdefault: // table-based because in a chain below a table-based case\n\t}\n\n\t// table-based switch expression involving regular variable in initializer\n\tswitch input, other := tc.input, packageVar; input {\n\tcase other: // not table-based (`input == other`)\n\tcase strings.Count(\"strawberry\", \"r\"): // not table-based (`input == strings.Count(...)`)\n\tcase testConst: // table-based (`input == testConst`)\n\t}\n\n\t// cases with multiple expressions are evaluated like OR operations\n\tswitch tc.input {\n\tcase testVar, packageVar: // not table-based (`tc.input == testVar || tc.input == packageVar`)\n\tcase testConst, packageVar: // table-based (`tc.input == testConst || tc.input == packageVar`)\n\t}\n\n\t// missing switch expression is equivalent to `true`, so each case is evaluated like an if clause\n\tswitch {\n\tcase testVar == 10 || testConst \u003c 200: // not table-based\n\tcase tc.mapData[\"asdf\"] == 9: // table-based\n\tcase testConst == 5: // not table-based on its own, but table-based because in a chain below a table-based case\n\t}\n\n\t// missing switch expression with initializer\n\tswitch x := tc.input; {\n\tcase testVar == 2: // not table-based\n\tcase x == 10: // table-based\n\tcase tc.want == x \u0026\u0026 x \u003e packageVar: // table-based\n\tcase x == testVar: // not table-based on its own, but table-based because in a chain below a table-based case\n\tdefault: // table-based because in a chain below a table-based case\n\t}\n\n\t// type switch on table-based variable, so all cases are table-based\n\tswitch data := tc.anyData; data.(type) {\n\tcase nil:\n\tcase string:\n\tdefault:\n\t}\n\n\t// ======= switch statements on non-table-based expressions =======\n\n\t// disallowed variable as switch expression, so all cases are not table-based\n\tswitch x := testVar; x {\n\tcase 2: // not table-based (`testVar == 2`)\n\tcase tc.input: // not table-based (`testVar == tc.input`)\n\tdefault: // not table-based\n\t}\n\n\t// neutral variable as switch expression\n\tswitch packageConst {\n\tcase 20: // not table-based (`packageConst == 20`)\n\tcase testVar: // not table-based (`packageConst == testVar`)\n\tcase tc.input: // table-based (`packageConst == tc.input`)\n\t}\n\n\t// type switch on non-table-based variable, so all cases are not table-based\n\tswitch data := any(\"data\"); data.(type) {\n\tcase string:\n\tcase int:\n\tdefault:\n\t}\n\n\t// ======= other switch statement behavior =======\n\n\t// position of \"default\" case has no effect on table-based status\n\tswitch tc.input {\n\tdefault: // table-based because the last regular case in the chain is table-based\n\tcase 100: // table-based\n\tcase 200: // not table-based on its own, but table-based because in a chain below a table-based case\n\t}\n\n\t// fallthrough has no effect on table-based status\n\tswitch {\n\tcase testVar == 10: // not table-based\n\tcase testConst == 30: // not table-based\n\t\tfallthrough\n\tcase tc.input == 10: // table-based\n\t\tfallthrough\n\tcase testConst == 5: // not table-based on its own, but table-based because in a chain below a table-based case\n\t\tfallthrough\n\tdefault: // table-based because in a chain below a table-based case\n\t}\n\n\t// nesting behaves the same as if/else chains\n\tswitch tc.input {\n\tcase 1: // table-based\n\t\tswitch testVar { // not table-based, but counted toward the length of its table-based parent\n\t\tcase 2: // not table-based\n\t\t\tif tc.shouldErr { // table-based\n\t\t\t}\n\t\tdefault: // not table-based\n\t\t\tif tc.shouldErr { // table-based\n\t\t\t}\n\t\t}\n\t}\n}",
       "delegated": false,
       "doesExternalMutation": false,
       "hasAssertion": false,
@@ -9,7 +9,7 @@
       "hasSubtest": false,
       "inHelper": false,
       "indicatesTableDriven": false,
-      "length": 39,
+      "length": 99,
       "loopType": "range structs",
       "nestedStatements": [
         {
@@ -386,7 +386,7 @@
               "variables": [
                 {
                   "name": "ok",
-                  "source": "if scope",
+                  "source": "init statement",
                   "usages": [
                     "variable assignment",
                     "direct check"
@@ -422,7 +422,7 @@
               "variables": [
                 {
                   "name": "val",
-                  "source": "if scope",
+                  "source": "init statement",
                   "usages": [
                     "variable assignment",
                     "comparison"
@@ -430,7 +430,7 @@
                 },
                 {
                   "name": "ok",
-                  "source": "if scope",
+                  "source": "init statement",
                   "usages": [
                     "variable assignment",
                     "direct check"
@@ -536,7 +536,7 @@
               "variables": [
                 {
                   "name": "input",
-                  "source": "if scope",
+                  "source": "init statement",
                   "usages": [
                     "variable assignment",
                     "comparison"
@@ -544,7 +544,7 @@
                 },
                 {
                   "name": "other",
-                  "source": "if scope",
+                  "source": "init statement",
                   "usages": [
                     "variable assignment",
                     "comparison"
@@ -580,7 +580,7 @@
               "variables": [
                 {
                   "name": "cond",
-                  "source": "if scope",
+                  "source": "init statement",
                   "usages": [
                     "variable assignment",
                     "direct check"
@@ -679,7 +679,7 @@
               "variables": [
                 {
                   "name": "one",
-                  "source": "if scope",
+                  "source": "init statement",
                   "usages": [
                     "variable assignment",
                     "comparison"
@@ -687,7 +687,7 @@
                 },
                 {
                   "name": "val",
-                  "source": "if scope",
+                  "source": "init statement",
                   "usages": [
                     "variable assignment",
                     "comparison"
@@ -926,7 +926,7 @@
               "variables": [
                 {
                   "name": "bad",
-                  "source": "if scope",
+                  "source": "init statement",
                   "usages": [
                     "variable assignment",
                     "comparison"
@@ -1095,7 +1095,7 @@
                   "variables": [
                     {
                       "name": "outerIfVar",
-                      "source": "if scope",
+                      "source": "init statement",
                       "usages": [
                         "variable assignment",
                         "direct check"
@@ -1448,9 +1448,1257 @@
           ],
           "content": "if testVar == 30 { // not table-based\n\tif tc.check != nil { // table-based\n\t\tif testConst \u003c 0 { // not table-based, but counted toward the length of its table-based parent\n\t\t\tif tc.input \u003e 0 { // table-based\n\t\t\t}\n\t\t}\n\t}\n\tif testConst \u003c 0 { // not table-based\n\t}\n}",
           "totalLength": 4
+        },
+        {
+          "clauses": [
+            {
+              "condition": "val := tc.input; false",
+              "delegated": false,
+              "doesExternalMutation": false,
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "then",
+              "variables": [
+                {
+                  "name": "val",
+                  "source": "init statement",
+                  "usages": [
+                    "variable assignment"
+                  ]
+                },
+                {
+                  "name": "tc.input",
+                  "source": "scenario",
+                  "usages": [
+                    "other"
+                  ]
+                }
+              ]
+            },
+            {
+              "condition": "added := val + 1; false",
+              "delegated": false,
+              "doesExternalMutation": false,
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "else if",
+              "variables": [
+                {
+                  "name": "added",
+                  "source": "init statement",
+                  "usages": [
+                    "variable assignment"
+                  ]
+                },
+                {
+                  "name": "val",
+                  "source": "init statement",
+                  "usages": [
+                    "computation"
+                  ]
+                }
+              ]
+            },
+            {
+              "condition": "val := -1; val \u003e 0",
+              "delegated": false,
+              "doesExternalMutation": false,
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "else if",
+              "variables": [
+                {
+                  "name": "val",
+                  "source": "init statement",
+                  "usages": [
+                    "variable assignment",
+                    "comparison"
+                  ]
+                }
+              ]
+            },
+            {
+              "condition": "added \u003e 0",
+              "delegated": false,
+              "doesExternalMutation": false,
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "else if",
+              "variables": [
+                {
+                  "name": "added",
+                  "source": "init statement",
+                  "usages": [
+                    "comparison"
+                  ]
+                }
+              ]
+            }
+          ],
+          "content": "if val := tc.input; false { // not table-based because condition has no table-based parts\n} else if added := val + 1; false { // not table-based because condition has no table-based parts\n} else if val := -1; val \u003e 0 { // not table-based because table-based variable is shadowed by one that is not table-based\n} else if added \u003e 0 { // table-based using initializer variable from an earlier clause\n}",
+          "totalLength": 0
+        },
+        {
+          "cases": [
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "testVar",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "testVar",
+                  "source": "test scope",
+                  "usages": [
+                    "direct check"
+                  ]
+                }
+              ]
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "testConst",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "testConst",
+                  "source": "test scope",
+                  "usages": [
+                    "direct check"
+                  ]
+                }
+              ]
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "default"
+            }
+          ],
+          "content": "// ======= switch statements =======\n\n// simple table-based switch expression\nswitch tc.input {\ncase testVar: // not table-based (`tc.input == testVar`)\ncase testConst: // table-based (`tc.input == testConst`)\ndefault: // table-based because in a chain below a table-based case\n}",
+          "target": "tc.input",
+          "totalLength": 0,
+          "variables": [
+            {
+              "name": "tc.input",
+              "source": "scenario",
+              "usages": [
+                "direct check"
+              ]
+            }
+          ]
+        },
+        {
+          "cases": [
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "testVar",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "testVar",
+                  "source": "test scope",
+                  "usages": [
+                    "direct check"
+                  ]
+                }
+              ]
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "10",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case"
+            }
+          ],
+          "content": "// more complex table-based switch expression\nswitch len(tc.name) + 1 {\ncase testVar: // not table-based (`len(tc.name) + 1 == testVar`)\ncase 10: // table-based (`len(tc.name) + 1 == 10`)\n}",
+          "target": "len(tc.name) + 1",
+          "totalLength": 0,
+          "variables": [
+            {
+              "name": "tc.name",
+              "source": "scenario",
+              "usages": [
+                "function argument"
+              ]
+            }
+          ]
+        },
+        {
+          "cases": [
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "packageVar",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "packageVar",
+                  "source": "package var",
+                  "usages": [
+                    "direct check"
+                  ]
+                }
+              ]
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "20",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case"
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "default"
+            }
+          ],
+          "content": "// table-based switch expression involving initializer\nswitch val := tc.input; val {\ncase packageVar: // not table-based (`tc.input == packageVar`)\ncase 20: // table-based (`tc.input == 20`)\ndefault: // table-based because in a chain below a table-based case\n}",
+          "target": "val := tc.input; val",
+          "totalLength": 0,
+          "variables": [
+            {
+              "name": "val",
+              "source": "init statement",
+              "usages": [
+                "variable assignment",
+                "direct check"
+              ]
+            },
+            {
+              "name": "tc.input",
+              "source": "scenario",
+              "usages": [
+                "other"
+              ]
+            }
+          ]
+        },
+        {
+          "cases": [
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "other",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "other",
+                  "source": "init statement",
+                  "usages": [
+                    "direct check"
+                  ]
+                }
+              ]
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "strings.Count(\"strawberry\", \"r\")",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case"
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "testConst",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "testConst",
+                  "source": "test scope",
+                  "usages": [
+                    "direct check"
+                  ]
+                }
+              ]
+            }
+          ],
+          "content": "// table-based switch expression involving regular variable in initializer\nswitch input, other := tc.input, packageVar; input {\ncase other: // not table-based (`input == other`)\ncase strings.Count(\"strawberry\", \"r\"): // not table-based (`input == strings.Count(...)`)\ncase testConst: // table-based (`input == testConst`)\n}",
+          "target": "input, other := tc.input, packageVar; input",
+          "totalLength": 0,
+          "variables": [
+            {
+              "name": "input",
+              "source": "init statement",
+              "usages": [
+                "variable assignment",
+                "direct check"
+              ]
+            },
+            {
+              "name": "other",
+              "source": "init statement",
+              "usages": [
+                "variable assignment"
+              ]
+            },
+            {
+              "name": "tc.input",
+              "source": "scenario",
+              "usages": [
+                "other"
+              ]
+            },
+            {
+              "name": "packageVar",
+              "source": "package var",
+              "usages": [
+                "other"
+              ]
+            }
+          ]
+        },
+        {
+          "cases": [
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "testVar, packageVar",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "testVar",
+                  "source": "test scope",
+                  "usages": [
+                    "direct check"
+                  ]
+                },
+                {
+                  "name": "packageVar",
+                  "source": "package var",
+                  "usages": [
+                    "direct check"
+                  ]
+                }
+              ]
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "testConst, packageVar",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "testConst",
+                  "source": "test scope",
+                  "usages": [
+                    "direct check"
+                  ]
+                },
+                {
+                  "name": "packageVar",
+                  "source": "package var",
+                  "usages": [
+                    "direct check"
+                  ]
+                }
+              ]
+            }
+          ],
+          "content": "// cases with multiple expressions are evaluated like OR operations\nswitch tc.input {\ncase testVar, packageVar: // not table-based (`tc.input == testVar || tc.input == packageVar`)\ncase testConst, packageVar: // table-based (`tc.input == testConst || tc.input == packageVar`)\n}",
+          "target": "tc.input",
+          "totalLength": 0,
+          "variables": [
+            {
+              "name": "tc.input",
+              "source": "scenario",
+              "usages": [
+                "direct check"
+              ]
+            }
+          ]
+        },
+        {
+          "cases": [
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "testVar == 10 || testConst \u003c 200",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "testVar",
+                  "source": "test scope",
+                  "usages": [
+                    "comparison"
+                  ]
+                },
+                {
+                  "name": "testConst",
+                  "source": "test scope",
+                  "usages": [
+                    "comparison"
+                  ]
+                }
+              ]
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "tc.mapData[\"asdf\"] == 9",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "tc.mapData",
+                  "source": "scenario",
+                  "usages": [
+                    "other"
+                  ]
+                }
+              ]
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "testConst == 5",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "testConst",
+                  "source": "test scope",
+                  "usages": [
+                    "comparison"
+                  ]
+                }
+              ]
+            }
+          ],
+          "content": "// missing switch expression is equivalent to `true`, so each case is evaluated like an if clause\nswitch {\ncase testVar == 10 || testConst \u003c 200: // not table-based\ncase tc.mapData[\"asdf\"] == 9: // table-based\ncase testConst == 5: // not table-based on its own, but table-based because in a chain below a table-based case\n}",
+          "totalLength": 0
+        },
+        {
+          "cases": [
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "testVar == 2",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "testVar",
+                  "source": "test scope",
+                  "usages": [
+                    "comparison"
+                  ]
+                }
+              ]
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "x == 10",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "x",
+                  "source": "init statement",
+                  "usages": [
+                    "comparison"
+                  ]
+                }
+              ]
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "tc.want == x \u0026\u0026 x \u003e packageVar",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "tc.want",
+                  "source": "scenario",
+                  "usages": [
+                    "comparison"
+                  ]
+                },
+                {
+                  "name": "x",
+                  "source": "init statement",
+                  "usages": [
+                    "comparison"
+                  ]
+                },
+                {
+                  "name": "packageVar",
+                  "source": "package var",
+                  "usages": [
+                    "comparison"
+                  ]
+                }
+              ]
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "x == testVar",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "x",
+                  "source": "init statement",
+                  "usages": [
+                    "comparison"
+                  ]
+                },
+                {
+                  "name": "testVar",
+                  "source": "test scope",
+                  "usages": [
+                    "comparison"
+                  ]
+                }
+              ]
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "default"
+            }
+          ],
+          "content": "// missing switch expression with initializer\nswitch x := tc.input; {\ncase testVar == 2: // not table-based\ncase x == 10: // table-based\ncase tc.want == x \u0026\u0026 x \u003e packageVar: // table-based\ncase x == testVar: // not table-based on its own, but table-based because in a chain below a table-based case\ndefault: // table-based because in a chain below a table-based case\n}",
+          "target": "x := tc.input; ",
+          "totalLength": 0,
+          "variables": [
+            {
+              "name": "x",
+              "source": "init statement",
+              "usages": [
+                "variable assignment"
+              ]
+            },
+            {
+              "name": "tc.input",
+              "source": "scenario",
+              "usages": [
+                "other"
+              ]
+            }
+          ]
+        },
+        {
+          "cases": [
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "nil",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case"
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "string",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case"
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "default"
+            }
+          ],
+          "content": "// type switch on table-based variable, so all cases are table-based\nswitch data := tc.anyData; data.(type) {\ncase nil:\ncase string:\ndefault:\n}",
+          "target": "data := tc.anyData; data.(type)",
+          "totalLength": 0,
+          "variables": [
+            {
+              "name": "data",
+              "source": "init statement",
+              "usages": [
+                "variable assignment",
+                "type assertion"
+              ]
+            },
+            {
+              "name": "tc.anyData",
+              "source": "scenario",
+              "usages": [
+                "other"
+              ]
+            }
+          ]
+        },
+        {
+          "cases": [
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "2",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case"
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "tc.input",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "tc.input",
+                  "source": "scenario",
+                  "usages": [
+                    "direct check"
+                  ]
+                }
+              ]
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "default"
+            }
+          ],
+          "content": "// ======= switch statements on non-table-based expressions =======\n\n// disallowed variable as switch expression, so all cases are not table-based\nswitch x := testVar; x {\ncase 2: // not table-based (`testVar == 2`)\ncase tc.input: // not table-based (`testVar == tc.input`)\ndefault: // not table-based\n}",
+          "target": "x := testVar; x",
+          "totalLength": 0,
+          "variables": [
+            {
+              "name": "x",
+              "source": "init statement",
+              "usages": [
+                "variable assignment",
+                "direct check"
+              ]
+            },
+            {
+              "name": "testVar",
+              "source": "test scope",
+              "usages": [
+                "other"
+              ]
+            }
+          ]
+        },
+        {
+          "cases": [
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "20",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case"
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "testVar",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "testVar",
+                  "source": "test scope",
+                  "usages": [
+                    "direct check"
+                  ]
+                }
+              ]
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "tc.input",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "tc.input",
+                  "source": "scenario",
+                  "usages": [
+                    "direct check"
+                  ]
+                }
+              ]
+            }
+          ],
+          "content": "// neutral variable as switch expression\nswitch packageConst {\ncase 20: // not table-based (`packageConst == 20`)\ncase testVar: // not table-based (`packageConst == testVar`)\ncase tc.input: // table-based (`packageConst == tc.input`)\n}",
+          "target": "packageConst",
+          "totalLength": 0,
+          "variables": [
+            {
+              "name": "packageConst",
+              "source": "package const",
+              "usages": [
+                "direct check"
+              ]
+            }
+          ]
+        },
+        {
+          "cases": [
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "string",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case"
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "int",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case"
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "default"
+            }
+          ],
+          "content": "// type switch on non-table-based variable, so all cases are not table-based\nswitch data := any(\"data\"); data.(type) {\ncase string:\ncase int:\ndefault:\n}",
+          "target": "data := any(\"data\"); data.(type)",
+          "totalLength": 0,
+          "variables": [
+            {
+              "name": "data",
+              "source": "init statement",
+              "usages": [
+                "variable assignment",
+                "type assertion"
+              ]
+            }
+          ]
+        },
+        {
+          "cases": [
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "default"
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "100",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case"
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "200",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case"
+            }
+          ],
+          "content": "// ======= other switch statement behavior =======\n\n// position of \"default\" case has no effect on table-based status\nswitch tc.input {\ndefault: // table-based because the last regular case in the chain is table-based\ncase 100: // table-based\ncase 200: // not table-based on its own, but table-based because in a chain below a table-based case\n}",
+          "target": "tc.input",
+          "totalLength": 0,
+          "variables": [
+            {
+              "name": "tc.input",
+              "source": "scenario",
+              "usages": [
+                "direct check"
+              ]
+            }
+          ]
+        },
+        {
+          "cases": [
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "testVar == 10",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 0,
+              "totalLength": 0,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "testVar",
+                  "source": "test scope",
+                  "usages": [
+                    "comparison"
+                  ]
+                }
+              ]
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "testConst == 30",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": false,
+              "length": 1,
+              "totalLength": 1,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "testConst",
+                  "source": "test scope",
+                  "usages": [
+                    "comparison"
+                  ]
+                }
+              ]
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "tc.input == 10",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 1,
+              "totalLength": 1,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "tc.input",
+                  "source": "scenario",
+                  "usages": [
+                    "comparison"
+                  ]
+                }
+              ]
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "testConst == 5",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 1,
+              "totalLength": 1,
+              "type": "case",
+              "variables": [
+                {
+                  "name": "testConst",
+                  "source": "test scope",
+                  "usages": [
+                    "comparison"
+                  ]
+                }
+              ]
+            },
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 0,
+              "totalLength": 0,
+              "type": "default"
+            }
+          ],
+          "content": "// fallthrough has no effect on table-based status\nswitch {\ncase testVar == 10: // not table-based\ncase testConst == 30: // not table-based\n\tfallthrough\ncase tc.input == 10: // table-based\n\tfallthrough\ncase testConst == 5: // not table-based on its own, but table-based because in a chain below a table-based case\n\tfallthrough\ndefault: // table-based because in a chain below a table-based case\n}",
+          "totalLength": 3
+        },
+        {
+          "cases": [
+            {
+              "delegated": false,
+              "doesExternalMutation": false,
+              "expression": "1",
+              "hasAssertion": false,
+              "hasEarlyExit": false,
+              "hasSubtest": false,
+              "inHelper": false,
+              "isTableBased": true,
+              "length": 3,
+              "nestedStatements": [
+                {
+                  "cases": [
+                    {
+                      "delegated": false,
+                      "doesExternalMutation": false,
+                      "expression": "2",
+                      "hasAssertion": false,
+                      "hasEarlyExit": false,
+                      "hasSubtest": false,
+                      "inHelper": false,
+                      "isTableBased": false,
+                      "length": 1,
+                      "nestedStatements": [
+                        {
+                          "clauses": [
+                            {
+                              "condition": "tc.shouldErr",
+                              "delegated": false,
+                              "doesExternalMutation": false,
+                              "hasAssertion": false,
+                              "hasEarlyExit": false,
+                              "hasSubtest": false,
+                              "inHelper": false,
+                              "isTableBased": true,
+                              "length": 0,
+                              "totalLength": 0,
+                              "type": "then",
+                              "variables": [
+                                {
+                                  "name": "tc.shouldErr",
+                                  "source": "scenario",
+                                  "usages": [
+                                    "direct check"
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "content": "if tc.shouldErr { // table-based\n}",
+                          "totalLength": 0
+                        }
+                      ],
+                      "totalLength": 1,
+                      "type": "case"
+                    },
+                    {
+                      "delegated": false,
+                      "doesExternalMutation": false,
+                      "hasAssertion": false,
+                      "hasEarlyExit": false,
+                      "hasSubtest": false,
+                      "inHelper": false,
+                      "isTableBased": false,
+                      "length": 1,
+                      "nestedStatements": [
+                        {
+                          "clauses": [
+                            {
+                              "condition": "tc.shouldErr",
+                              "delegated": false,
+                              "doesExternalMutation": false,
+                              "hasAssertion": false,
+                              "hasEarlyExit": false,
+                              "hasSubtest": false,
+                              "inHelper": false,
+                              "isTableBased": true,
+                              "length": 0,
+                              "totalLength": 0,
+                              "type": "then",
+                              "variables": [
+                                {
+                                  "name": "tc.shouldErr",
+                                  "source": "scenario",
+                                  "usages": [
+                                    "direct check"
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "content": "if tc.shouldErr { // table-based\n}",
+                          "totalLength": 0
+                        }
+                      ],
+                      "totalLength": 1,
+                      "type": "default"
+                    }
+                  ],
+                  "content": "switch testVar { // not table-based, but counted toward the length of its table-based parent\ncase 2: // not table-based\n\tif tc.shouldErr { // table-based\n\t}\ndefault: // not table-based\n\tif tc.shouldErr { // table-based\n\t}\n}",
+                  "target": "testVar",
+                  "totalLength": 2,
+                  "variables": [
+                    {
+                      "name": "testVar",
+                      "source": "test scope",
+                      "usages": [
+                        "direct check"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "totalLength": 5,
+              "type": "case"
+            }
+          ],
+          "content": "// nesting behaves the same as if/else chains\nswitch tc.input {\ncase 1: // table-based\n\tswitch testVar { // not table-based, but counted toward the length of its table-based parent\n\tcase 2: // not table-based\n\t\tif tc.shouldErr { // table-based\n\t\t}\n\tdefault: // not table-based\n\t\tif tc.shouldErr { // table-based\n\t\t}\n\t}\n}",
+          "target": "tc.input",
+          "totalLength": 5,
+          "variables": [
+            {
+              "name": "tc.input",
+              "source": "scenario",
+              "usages": [
+                "direct check"
+              ]
+            }
+          ]
         }
       ],
-      "totalLength": 45
+      "totalLength": 113
     }
   ],
   "ImportedPackages": [
@@ -1513,9 +2761,18 @@
             }
           ],
           "stmt": "localFunc(tc.want)"
+        },
+        {
+          "stmt": "len(tc.name)"
+        },
+        {
+          "stmt": "strings.Count(\"strawberry\", \"r\")"
+        },
+        {
+          "stmt": "any(\"data\")"
         }
       ],
-      "stmt": "for i, tc := range tests {\n\n\t// ======= isolated table-based conditionals =======\n\n\tif tc.shouldErr { // field direct usage\n\t}\n\tif !tc.shouldErr { // field direct usage (with negation)\n\t}\n\tif tc.check != nil { // field comparison against built-in\n\t}\n\tif tc.errorMsg != \"\" { // field comparison against literal\n\t}\n\tif tc.input == packageConst { // field comparison against package constant\n\t}\n\tif tc.input != testConst { // field comparison against local constant\n\t}\n\tif tc.check() { // field function call\n\t}\n\tif len(tc.name) == 0 { // built-in function with field argument\n\t}\n\tif tc.structData.x \u003e 0 { // field struct member access\n\t}\n\tif (\u0026tc.input) != \u0026(*(\u0026tc.want)) { // field usage with pointer operations or parentheses\n\t}\n\tif i%2 == 0 { // loop index variable usage\n\t}\n\tif tests[i].input \u003e 0 { // index-based scenario field access\n\t}\n\n\tif _, ok := tc.anyData.(string); ok { // field type assertion\n\t}\n\tif val, ok := tc.mapData[\"key\"]; ok \u0026\u0026 val \u003e 0 { // field map access\n\t}\n\tif testVar == 10 \u0026\u0026 tc.shouldErr { // AND with table-based part\n\t}\n\tif testVar == 10 || tc.shouldErr { // OR with table-based part\n\t}\n\t// field usage in own initializer, with at least one table-based part\n\tif input, other := tc.input+1, 0; input \u003c other {\n\t}\n\t// regular variable in own initializer, AND with at least one table-based part\n\tif cond := testVar \u003e 0; cond \u0026\u0026 tc.shouldErr {\n\t}\n\t// AND/OR with table-based parts, and at least one table-based part\n\tif testVar == 20 \u0026\u0026 ((testConst == 20 \u0026\u0026 localFunc(tc.want)) || tc.input == 10) {\n\t}\n\t// variables in own initializer, plus AND/OR with at least one table-based part\n\tif one, val := 1, tc.input; one \u003e 0 \u0026\u0026 (testVar == 20 || (tc.shouldErr \u0026\u0026 val \u003c 0)) {\n\t}\n\n\t// ======= non-table-based conditionals =======\n\n\tif testVar == 10 { // regular variable usage alone\n\t}\n\tif testConst == 10 { // constant usage alone\n\t}\n\tif tc.input \u003e testVar { // field comparison against regular variable\n\t}\n\tif localFunc(tc.input) { // user-defined function with field argument\n\t}\n\tif localStruct.act(tc.input) { // function field call from non-scenario struct\n\t}\n\tif strings.Contains(tc.name, \"x\") { // library function\n\t}\n\t// regular variable only in own initializer\n\tif bad := testVar * 2; bad \u003e tc.input {\n\t}\n\t// AND/OR with only non-table-based parts\n\tif testVar == 20 \u0026\u0026 ((testConst == 20 \u0026\u0026 localFunc(tc.want)) || tc.input == testVar) {\n\t}\n\n\t// use of variables from disallowed sources\n\tfor _, loopVar := range []bool{true, false} {\n\t\tif outerIfVar := !loopVar || true; outerIfVar {\n\t\t\tif outerIfVar || loopVar \u0026\u0026 tc.input \u003e testVar || tc.input \u003e packageVar {\n\t\t\t}\n\t\t}\n\t}\n\n\t// ======= table-based clause propagation \u0026 nesting =======\n\n\tif testVar == 40 { // not table-based\n\t} else { // not table-based\n\t}\n\n\tif tc.input == 0 { // table-based\n\t} else { // table-based because in a chain below a table-based clause\n\t}\n\n\tif testVar == 30 { // not table-based\n\t} else if packageConst == 10 { // not table-based\n\t} else if tc.shouldErr { // table-based\n\t} else if testConst \u003c 0 { // not table-based on its own, but table-based because in a chain below a table-based clause\n\t} else { // not table-based on its own, but table-based because in a chain below a table-based clause\n\t}\n\n\tif testVar == 30 { // not table-based\n\t\tif tc.check != nil { // table-based\n\t\t\tif testConst \u003c 0 { // not table-based, but counted toward the length of its table-based parent\n\t\t\t\tif tc.input \u003e 0 { // table-based\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif testConst \u003c 0 { // not table-based\n\t\t}\n\t}\n}"
+      "stmt": "for i, tc := range tests {\n\n\t// ======= isolated table-based conditionals =======\n\n\tif tc.shouldErr { // field direct usage\n\t}\n\tif !tc.shouldErr { // field direct usage (with negation)\n\t}\n\tif tc.check != nil { // field comparison against built-in\n\t}\n\tif tc.errorMsg != \"\" { // field comparison against literal\n\t}\n\tif tc.input == packageConst { // field comparison against package constant\n\t}\n\tif tc.input != testConst { // field comparison against local constant\n\t}\n\tif tc.check() { // field function call\n\t}\n\tif len(tc.name) == 0 { // built-in function with field argument\n\t}\n\tif tc.structData.x \u003e 0 { // field struct member access\n\t}\n\tif (\u0026tc.input) != \u0026(*(\u0026tc.want)) { // field usage with pointer operations or parentheses\n\t}\n\tif i%2 == 0 { // loop index variable usage\n\t}\n\tif tests[i].input \u003e 0 { // index-based scenario field access\n\t}\n\n\tif _, ok := tc.anyData.(string); ok { // field type assertion\n\t}\n\tif val, ok := tc.mapData[\"key\"]; ok \u0026\u0026 val \u003e 0 { // field map access\n\t}\n\tif testVar == 10 \u0026\u0026 tc.shouldErr { // AND with table-based part\n\t}\n\tif testVar == 10 || tc.shouldErr { // OR with table-based part\n\t}\n\t// field usage in own initializer, with at least one table-based part\n\tif input, other := tc.input+1, 0; input \u003c other {\n\t}\n\t// regular variable in own initializer, AND with at least one table-based part\n\tif cond := testVar \u003e 0; cond \u0026\u0026 tc.shouldErr {\n\t}\n\t// AND/OR with table-based parts, and at least one table-based part\n\tif testVar == 20 \u0026\u0026 ((testConst == 20 \u0026\u0026 localFunc(tc.want)) || tc.input == 10) {\n\t}\n\t// variables in own initializer, plus AND/OR with at least one table-based part\n\tif one, val := 1, tc.input; one \u003e 0 \u0026\u0026 (testVar == 20 || (tc.shouldErr \u0026\u0026 val \u003c 0)) {\n\t}\n\n\t// ======= non-table-based conditionals =======\n\n\tif testVar == 10 { // regular variable usage alone\n\t}\n\tif testConst == 10 { // constant usage alone\n\t}\n\tif tc.input \u003e testVar { // field comparison against regular variable\n\t}\n\tif localFunc(tc.input) { // user-defined function with field argument\n\t}\n\tif localStruct.act(tc.input) { // function field call from non-scenario struct\n\t}\n\tif strings.Contains(tc.name, \"x\") { // library function\n\t}\n\t// regular variable only in own initializer\n\tif bad := testVar * 2; bad \u003e tc.input {\n\t}\n\t// AND/OR with only non-table-based parts\n\tif testVar == 20 \u0026\u0026 ((testConst == 20 \u0026\u0026 localFunc(tc.want)) || tc.input == testVar) {\n\t}\n\n\t// use of variables from disallowed sources\n\tfor _, loopVar := range []bool{true, false} {\n\t\tif outerIfVar := !loopVar || true; outerIfVar {\n\t\t\tif outerIfVar || loopVar \u0026\u0026 tc.input \u003e testVar || tc.input \u003e packageVar {\n\t\t\t}\n\t\t}\n\t}\n\n\t// ======= table-based clause propagation \u0026 nesting =======\n\n\tif testVar == 40 { // not table-based\n\t} else { // not table-based\n\t}\n\n\tif tc.input == 0 { // table-based\n\t} else { // table-based because in a chain below a table-based clause\n\t}\n\n\tif testVar == 30 { // not table-based\n\t} else if packageConst == 10 { // not table-based\n\t} else if tc.shouldErr { // table-based\n\t} else if testConst \u003c 0 { // not table-based on its own, but table-based because in a chain below a table-based clause\n\t} else { // not table-based on its own, but table-based because in a chain below a table-based clause\n\t}\n\n\tif testVar == 30 { // not table-based\n\t\tif tc.check != nil { // table-based\n\t\t\tif testConst \u003c 0 { // not table-based, but counted toward the length of its table-based parent\n\t\t\t\tif tc.input \u003e 0 { // table-based\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif testConst \u003c 0 { // not table-based\n\t\t}\n\t}\n\n\tif val := tc.input; false { // not table-based because condition has no table-based parts\n\t} else if added := val + 1; false { // not table-based because condition has no table-based parts\n\t} else if val := -1; val \u003e 0 { // not table-based because table-based variable is shadowed by one that is not table-based\n\t} else if added \u003e 0 { // table-based using initializer variable from an earlier clause\n\t}\n\n\t// ======= switch statements =======\n\n\t// simple table-based switch expression\n\tswitch tc.input {\n\tcase testVar: // not table-based (`tc.input == testVar`)\n\tcase testConst: // table-based (`tc.input == testConst`)\n\tdefault: // table-based because in a chain below a table-based case\n\t}\n\n\t// more complex table-based switch expression\n\tswitch len(tc.name) + 1 {\n\tcase testVar: // not table-based (`len(tc.name) + 1 == testVar`)\n\tcase 10: // table-based (`len(tc.name) + 1 == 10`)\n\t}\n\n\t// table-based switch expression involving initializer\n\tswitch val := tc.input; val {\n\tcase packageVar: // not table-based (`tc.input == packageVar`)\n\tcase 20: // table-based (`tc.input == 20`)\n\tdefault: // table-based because in a chain below a table-based case\n\t}\n\n\t// table-based switch expression involving regular variable in initializer\n\tswitch input, other := tc.input, packageVar; input {\n\tcase other: // not table-based (`input == other`)\n\tcase strings.Count(\"strawberry\", \"r\"): // not table-based (`input == strings.Count(...)`)\n\tcase testConst: // table-based (`input == testConst`)\n\t}\n\n\t// cases with multiple expressions are evaluated like OR operations\n\tswitch tc.input {\n\tcase testVar, packageVar: // not table-based (`tc.input == testVar || tc.input == packageVar`)\n\tcase testConst, packageVar: // table-based (`tc.input == testConst || tc.input == packageVar`)\n\t}\n\n\t// missing switch expression is equivalent to `true`, so each case is evaluated like an if clause\n\tswitch {\n\tcase testVar == 10 || testConst \u003c 200: // not table-based\n\tcase tc.mapData[\"asdf\"] == 9: // table-based\n\tcase testConst == 5: // not table-based on its own, but table-based because in a chain below a table-based case\n\t}\n\n\t// missing switch expression with initializer\n\tswitch x := tc.input; {\n\tcase testVar == 2: // not table-based\n\tcase x == 10: // table-based\n\tcase tc.want == x \u0026\u0026 x \u003e packageVar: // table-based\n\tcase x == testVar: // not table-based on its own, but table-based because in a chain below a table-based case\n\tdefault: // table-based because in a chain below a table-based case\n\t}\n\n\t// type switch on table-based variable, so all cases are table-based\n\tswitch data := tc.anyData; data.(type) {\n\tcase nil:\n\tcase string:\n\tdefault:\n\t}\n\n\t// ======= switch statements on non-table-based expressions =======\n\n\t// disallowed variable as switch expression, so all cases are not table-based\n\tswitch x := testVar; x {\n\tcase 2: // not table-based (`testVar == 2`)\n\tcase tc.input: // not table-based (`testVar == tc.input`)\n\tdefault: // not table-based\n\t}\n\n\t// neutral variable as switch expression\n\tswitch packageConst {\n\tcase 20: // not table-based (`packageConst == 20`)\n\tcase testVar: // not table-based (`packageConst == testVar`)\n\tcase tc.input: // table-based (`packageConst == tc.input`)\n\t}\n\n\t// type switch on non-table-based variable, so all cases are not table-based\n\tswitch data := any(\"data\"); data.(type) {\n\tcase string:\n\tcase int:\n\tdefault:\n\t}\n\n\t// ======= other switch statement behavior =======\n\n\t// position of \"default\" case has no effect on table-based status\n\tswitch tc.input {\n\tdefault: // table-based because the last regular case in the chain is table-based\n\tcase 100: // table-based\n\tcase 200: // not table-based on its own, but table-based because in a chain below a table-based case\n\t}\n\n\t// fallthrough has no effect on table-based status\n\tswitch {\n\tcase testVar == 10: // not table-based\n\tcase testConst == 30: // not table-based\n\t\tfallthrough\n\tcase tc.input == 10: // table-based\n\t\tfallthrough\n\tcase testConst == 5: // not table-based on its own, but table-based because in a chain below a table-based case\n\t\tfallthrough\n\tdefault: // table-based because in a chain below a table-based case\n\t}\n\n\t// nesting behaves the same as if/else chains\n\tswitch tc.input {\n\tcase 1: // table-based\n\t\tswitch testVar { // not table-based, but counted toward the length of its table-based parent\n\t\tcase 2: // not table-based\n\t\t\tif tc.shouldErr { // table-based\n\t\t\t}\n\t\tdefault: // not table-based\n\t\t\tif tc.shouldErr { // table-based\n\t\t\t}\n\t\t}\n\t}\n}"
     }
   ],
   "RefactorResult": {
@@ -1533,7 +2790,7 @@
     "hasFunctionFields": true,
     "isTableDriven": true,
     "nameField": "name",
-    "runner": "for i, tc := range tests {\n\n\t// ======= isolated table-based conditionals =======\n\n\tif tc.shouldErr { // field direct usage\n\t}\n\tif !tc.shouldErr { // field direct usage (with negation)\n\t}\n\tif tc.check != nil { // field comparison against built-in\n\t}\n\tif tc.errorMsg != \"\" { // field comparison against literal\n\t}\n\tif tc.input == packageConst { // field comparison against package constant\n\t}\n\tif tc.input != testConst { // field comparison against local constant\n\t}\n\tif tc.check() { // field function call\n\t}\n\tif len(tc.name) == 0 { // built-in function with field argument\n\t}\n\tif tc.structData.x \u003e 0 { // field struct member access\n\t}\n\tif (\u0026tc.input) != \u0026(*(\u0026tc.want)) { // field usage with pointer operations or parentheses\n\t}\n\tif i%2 == 0 { // loop index variable usage\n\t}\n\tif tests[i].input \u003e 0 { // index-based scenario field access\n\t}\n\n\tif _, ok := tc.anyData.(string); ok { // field type assertion\n\t}\n\tif val, ok := tc.mapData[\"key\"]; ok \u0026\u0026 val \u003e 0 { // field map access\n\t}\n\tif testVar == 10 \u0026\u0026 tc.shouldErr { // AND with table-based part\n\t}\n\tif testVar == 10 || tc.shouldErr { // OR with table-based part\n\t}\n\t// field usage in own initializer, with at least one table-based part\n\tif input, other := tc.input+1, 0; input \u003c other {\n\t}\n\t// regular variable in own initializer, AND with at least one table-based part\n\tif cond := testVar \u003e 0; cond \u0026\u0026 tc.shouldErr {\n\t}\n\t// AND/OR with table-based parts, and at least one table-based part\n\tif testVar == 20 \u0026\u0026 ((testConst == 20 \u0026\u0026 localFunc(tc.want)) || tc.input == 10) {\n\t}\n\t// variables in own initializer, plus AND/OR with at least one table-based part\n\tif one, val := 1, tc.input; one \u003e 0 \u0026\u0026 (testVar == 20 || (tc.shouldErr \u0026\u0026 val \u003c 0)) {\n\t}\n\n\t// ======= non-table-based conditionals =======\n\n\tif testVar == 10 { // regular variable usage alone\n\t}\n\tif testConst == 10 { // constant usage alone\n\t}\n\tif tc.input \u003e testVar { // field comparison against regular variable\n\t}\n\tif localFunc(tc.input) { // user-defined function with field argument\n\t}\n\tif localStruct.act(tc.input) { // function field call from non-scenario struct\n\t}\n\tif strings.Contains(tc.name, \"x\") { // library function\n\t}\n\t// regular variable only in own initializer\n\tif bad := testVar * 2; bad \u003e tc.input {\n\t}\n\t// AND/OR with only non-table-based parts\n\tif testVar == 20 \u0026\u0026 ((testConst == 20 \u0026\u0026 localFunc(tc.want)) || tc.input == testVar) {\n\t}\n\n\t// use of variables from disallowed sources\n\tfor _, loopVar := range []bool{true, false} {\n\t\tif outerIfVar := !loopVar || true; outerIfVar {\n\t\t\tif outerIfVar || loopVar \u0026\u0026 tc.input \u003e testVar || tc.input \u003e packageVar {\n\t\t\t}\n\t\t}\n\t}\n\n\t// ======= table-based clause propagation \u0026 nesting =======\n\n\tif testVar == 40 { // not table-based\n\t} else { // not table-based\n\t}\n\n\tif tc.input == 0 { // table-based\n\t} else { // table-based because in a chain below a table-based clause\n\t}\n\n\tif testVar == 30 { // not table-based\n\t} else if packageConst == 10 { // not table-based\n\t} else if tc.shouldErr { // table-based\n\t} else if testConst \u003c 0 { // not table-based on its own, but table-based because in a chain below a table-based clause\n\t} else { // not table-based on its own, but table-based because in a chain below a table-based clause\n\t}\n\n\tif testVar == 30 { // not table-based\n\t\tif tc.check != nil { // table-based\n\t\t\tif testConst \u003c 0 { // not table-based, but counted toward the length of its table-based parent\n\t\t\t\tif tc.input \u003e 0 { // table-based\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif testConst \u003c 0 { // not table-based\n\t\t}\n\t}\n}",
+    "runner": "for i, tc := range tests {\n\n\t// ======= isolated table-based conditionals =======\n\n\tif tc.shouldErr { // field direct usage\n\t}\n\tif !tc.shouldErr { // field direct usage (with negation)\n\t}\n\tif tc.check != nil { // field comparison against built-in\n\t}\n\tif tc.errorMsg != \"\" { // field comparison against literal\n\t}\n\tif tc.input == packageConst { // field comparison against package constant\n\t}\n\tif tc.input != testConst { // field comparison against local constant\n\t}\n\tif tc.check() { // field function call\n\t}\n\tif len(tc.name) == 0 { // built-in function with field argument\n\t}\n\tif tc.structData.x \u003e 0 { // field struct member access\n\t}\n\tif (\u0026tc.input) != \u0026(*(\u0026tc.want)) { // field usage with pointer operations or parentheses\n\t}\n\tif i%2 == 0 { // loop index variable usage\n\t}\n\tif tests[i].input \u003e 0 { // index-based scenario field access\n\t}\n\n\tif _, ok := tc.anyData.(string); ok { // field type assertion\n\t}\n\tif val, ok := tc.mapData[\"key\"]; ok \u0026\u0026 val \u003e 0 { // field map access\n\t}\n\tif testVar == 10 \u0026\u0026 tc.shouldErr { // AND with table-based part\n\t}\n\tif testVar == 10 || tc.shouldErr { // OR with table-based part\n\t}\n\t// field usage in own initializer, with at least one table-based part\n\tif input, other := tc.input+1, 0; input \u003c other {\n\t}\n\t// regular variable in own initializer, AND with at least one table-based part\n\tif cond := testVar \u003e 0; cond \u0026\u0026 tc.shouldErr {\n\t}\n\t// AND/OR with table-based parts, and at least one table-based part\n\tif testVar == 20 \u0026\u0026 ((testConst == 20 \u0026\u0026 localFunc(tc.want)) || tc.input == 10) {\n\t}\n\t// variables in own initializer, plus AND/OR with at least one table-based part\n\tif one, val := 1, tc.input; one \u003e 0 \u0026\u0026 (testVar == 20 || (tc.shouldErr \u0026\u0026 val \u003c 0)) {\n\t}\n\n\t// ======= non-table-based conditionals =======\n\n\tif testVar == 10 { // regular variable usage alone\n\t}\n\tif testConst == 10 { // constant usage alone\n\t}\n\tif tc.input \u003e testVar { // field comparison against regular variable\n\t}\n\tif localFunc(tc.input) { // user-defined function with field argument\n\t}\n\tif localStruct.act(tc.input) { // function field call from non-scenario struct\n\t}\n\tif strings.Contains(tc.name, \"x\") { // library function\n\t}\n\t// regular variable only in own initializer\n\tif bad := testVar * 2; bad \u003e tc.input {\n\t}\n\t// AND/OR with only non-table-based parts\n\tif testVar == 20 \u0026\u0026 ((testConst == 20 \u0026\u0026 localFunc(tc.want)) || tc.input == testVar) {\n\t}\n\n\t// use of variables from disallowed sources\n\tfor _, loopVar := range []bool{true, false} {\n\t\tif outerIfVar := !loopVar || true; outerIfVar {\n\t\t\tif outerIfVar || loopVar \u0026\u0026 tc.input \u003e testVar || tc.input \u003e packageVar {\n\t\t\t}\n\t\t}\n\t}\n\n\t// ======= table-based clause propagation \u0026 nesting =======\n\n\tif testVar == 40 { // not table-based\n\t} else { // not table-based\n\t}\n\n\tif tc.input == 0 { // table-based\n\t} else { // table-based because in a chain below a table-based clause\n\t}\n\n\tif testVar == 30 { // not table-based\n\t} else if packageConst == 10 { // not table-based\n\t} else if tc.shouldErr { // table-based\n\t} else if testConst \u003c 0 { // not table-based on its own, but table-based because in a chain below a table-based clause\n\t} else { // not table-based on its own, but table-based because in a chain below a table-based clause\n\t}\n\n\tif testVar == 30 { // not table-based\n\t\tif tc.check != nil { // table-based\n\t\t\tif testConst \u003c 0 { // not table-based, but counted toward the length of its table-based parent\n\t\t\t\tif tc.input \u003e 0 { // table-based\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif testConst \u003c 0 { // not table-based\n\t\t}\n\t}\n\n\tif val := tc.input; false { // not table-based because condition has no table-based parts\n\t} else if added := val + 1; false { // not table-based because condition has no table-based parts\n\t} else if val := -1; val \u003e 0 { // not table-based because table-based variable is shadowed by one that is not table-based\n\t} else if added \u003e 0 { // table-based using initializer variable from an earlier clause\n\t}\n\n\t// ======= switch statements =======\n\n\t// simple table-based switch expression\n\tswitch tc.input {\n\tcase testVar: // not table-based (`tc.input == testVar`)\n\tcase testConst: // table-based (`tc.input == testConst`)\n\tdefault: // table-based because in a chain below a table-based case\n\t}\n\n\t// more complex table-based switch expression\n\tswitch len(tc.name) + 1 {\n\tcase testVar: // not table-based (`len(tc.name) + 1 == testVar`)\n\tcase 10: // table-based (`len(tc.name) + 1 == 10`)\n\t}\n\n\t// table-based switch expression involving initializer\n\tswitch val := tc.input; val {\n\tcase packageVar: // not table-based (`tc.input == packageVar`)\n\tcase 20: // table-based (`tc.input == 20`)\n\tdefault: // table-based because in a chain below a table-based case\n\t}\n\n\t// table-based switch expression involving regular variable in initializer\n\tswitch input, other := tc.input, packageVar; input {\n\tcase other: // not table-based (`input == other`)\n\tcase strings.Count(\"strawberry\", \"r\"): // not table-based (`input == strings.Count(...)`)\n\tcase testConst: // table-based (`input == testConst`)\n\t}\n\n\t// cases with multiple expressions are evaluated like OR operations\n\tswitch tc.input {\n\tcase testVar, packageVar: // not table-based (`tc.input == testVar || tc.input == packageVar`)\n\tcase testConst, packageVar: // table-based (`tc.input == testConst || tc.input == packageVar`)\n\t}\n\n\t// missing switch expression is equivalent to `true`, so each case is evaluated like an if clause\n\tswitch {\n\tcase testVar == 10 || testConst \u003c 200: // not table-based\n\tcase tc.mapData[\"asdf\"] == 9: // table-based\n\tcase testConst == 5: // not table-based on its own, but table-based because in a chain below a table-based case\n\t}\n\n\t// missing switch expression with initializer\n\tswitch x := tc.input; {\n\tcase testVar == 2: // not table-based\n\tcase x == 10: // table-based\n\tcase tc.want == x \u0026\u0026 x \u003e packageVar: // table-based\n\tcase x == testVar: // not table-based on its own, but table-based because in a chain below a table-based case\n\tdefault: // table-based because in a chain below a table-based case\n\t}\n\n\t// type switch on table-based variable, so all cases are table-based\n\tswitch data := tc.anyData; data.(type) {\n\tcase nil:\n\tcase string:\n\tdefault:\n\t}\n\n\t// ======= switch statements on non-table-based expressions =======\n\n\t// disallowed variable as switch expression, so all cases are not table-based\n\tswitch x := testVar; x {\n\tcase 2: // not table-based (`testVar == 2`)\n\tcase tc.input: // not table-based (`testVar == tc.input`)\n\tdefault: // not table-based\n\t}\n\n\t// neutral variable as switch expression\n\tswitch packageConst {\n\tcase 20: // not table-based (`packageConst == 20`)\n\tcase testVar: // not table-based (`packageConst == testVar`)\n\tcase tc.input: // table-based (`packageConst == tc.input`)\n\t}\n\n\t// type switch on non-table-based variable, so all cases are not table-based\n\tswitch data := any(\"data\"); data.(type) {\n\tcase string:\n\tcase int:\n\tdefault:\n\t}\n\n\t// ======= other switch statement behavior =======\n\n\t// position of \"default\" case has no effect on table-based status\n\tswitch tc.input {\n\tdefault: // table-based because the last regular case in the chain is table-based\n\tcase 100: // table-based\n\tcase 200: // not table-based on its own, but table-based because in a chain below a table-based case\n\t}\n\n\t// fallthrough has no effect on table-based status\n\tswitch {\n\tcase testVar == 10: // not table-based\n\tcase testConst == 30: // not table-based\n\t\tfallthrough\n\tcase tc.input == 10: // table-based\n\t\tfallthrough\n\tcase testConst == 5: // not table-based on its own, but table-based because in a chain below a table-based case\n\t\tfallthrough\n\tdefault: // table-based because in a chain below a table-based case\n\t}\n\n\t// nesting behaves the same as if/else chains\n\tswitch tc.input {\n\tcase 1: // table-based\n\t\tswitch testVar { // not table-based, but counted toward the length of its table-based parent\n\t\tcase 2: // not table-based\n\t\t\tif tc.shouldErr { // table-based\n\t\t\t}\n\t\tdefault: // not table-based\n\t\t\tif tc.shouldErr { // table-based\n\t\t\t}\n\t\t}\n\t}\n}",
     "scenarioStructName": "tests",
     "scenarioType": "struct{name string; input int; want int; shouldErr bool; errorMsg string; check func() bool; anyData any; mapData map[string]int; structData struct{x int}}",
     "scenarios": [
@@ -1544,7 +2801,7 @@
   },
   "TestCase": {
     "filePath": "",
-    "funcDecl": "// TestTableBasedConditionals has multiple table-based conditionals and relevant edge cases inside its runner loop.\nfunc TestTableBasedConditionals(t *testing.T) {\n\ttestVar := 20\n\tconst testConst = 21\n\tlocalFunc := func(_ int) bool { return false }\n\tlocalStruct := struct{ act func(_ int) bool }{act: localFunc}\n\n\ttype testScenario struct {\n\t\tname       string\n\t\tinput      int\n\t\twant       int\n\t\tshouldErr  bool\n\t\terrorMsg   string\n\t\tcheck      func() bool\n\t\tanyData    any\n\t\tmapData    map[string]int\n\t\tstructData struct{ x int }\n\t}\n\ttests := []testScenario{\n\t\t{name: \"case1\", check: func() bool { return false }},\n\t\t{name: \"case2\", check: func() bool { return true }},\n\t}\n\tfor i, tc := range tests {\n\n\t\t// ======= isolated table-based conditionals =======\n\n\t\tif tc.shouldErr { // field direct usage\n\t\t}\n\t\tif !tc.shouldErr { // field direct usage (with negation)\n\t\t}\n\t\tif tc.check != nil { // field comparison against built-in\n\t\t}\n\t\tif tc.errorMsg != \"\" { // field comparison against literal\n\t\t}\n\t\tif tc.input == packageConst { // field comparison against package constant\n\t\t}\n\t\tif tc.input != testConst { // field comparison against local constant\n\t\t}\n\t\tif tc.check() { // field function call\n\t\t}\n\t\tif len(tc.name) == 0 { // built-in function with field argument\n\t\t}\n\t\tif tc.structData.x \u003e 0 { // field struct member access\n\t\t}\n\t\tif (\u0026tc.input) != \u0026(*(\u0026tc.want)) { // field usage with pointer operations or parentheses\n\t\t}\n\t\tif i%2 == 0 { // loop index variable usage\n\t\t}\n\t\tif tests[i].input \u003e 0 { // index-based scenario field access\n\t\t}\n\n\t\tif _, ok := tc.anyData.(string); ok { // field type assertion\n\t\t}\n\t\tif val, ok := tc.mapData[\"key\"]; ok \u0026\u0026 val \u003e 0 { // field map access\n\t\t}\n\t\tif testVar == 10 \u0026\u0026 tc.shouldErr { // AND with table-based part\n\t\t}\n\t\tif testVar == 10 || tc.shouldErr { // OR with table-based part\n\t\t}\n\t\t// field usage in own initializer, with at least one table-based part\n\t\tif input, other := tc.input+1, 0; input \u003c other {\n\t\t}\n\t\t// regular variable in own initializer, AND with at least one table-based part\n\t\tif cond := testVar \u003e 0; cond \u0026\u0026 tc.shouldErr {\n\t\t}\n\t\t// AND/OR with table-based parts, and at least one table-based part\n\t\tif testVar == 20 \u0026\u0026 ((testConst == 20 \u0026\u0026 localFunc(tc.want)) || tc.input == 10) {\n\t\t}\n\t\t// variables in own initializer, plus AND/OR with at least one table-based part\n\t\tif one, val := 1, tc.input; one \u003e 0 \u0026\u0026 (testVar == 20 || (tc.shouldErr \u0026\u0026 val \u003c 0)) {\n\t\t}\n\n\t\t// ======= non-table-based conditionals =======\n\n\t\tif testVar == 10 { // regular variable usage alone\n\t\t}\n\t\tif testConst == 10 { // constant usage alone\n\t\t}\n\t\tif tc.input \u003e testVar { // field comparison against regular variable\n\t\t}\n\t\tif localFunc(tc.input) { // user-defined function with field argument\n\t\t}\n\t\tif localStruct.act(tc.input) { // function field call from non-scenario struct\n\t\t}\n\t\tif strings.Contains(tc.name, \"x\") { // library function\n\t\t}\n\t\t// regular variable only in own initializer\n\t\tif bad := testVar * 2; bad \u003e tc.input {\n\t\t}\n\t\t// AND/OR with only non-table-based parts\n\t\tif testVar == 20 \u0026\u0026 ((testConst == 20 \u0026\u0026 localFunc(tc.want)) || tc.input == testVar) {\n\t\t}\n\n\t\t// use of variables from disallowed sources\n\t\tfor _, loopVar := range []bool{true, false} {\n\t\t\tif outerIfVar := !loopVar || true; outerIfVar {\n\t\t\t\tif outerIfVar || loopVar \u0026\u0026 tc.input \u003e testVar || tc.input \u003e packageVar {\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\n\t\t// ======= table-based clause propagation \u0026 nesting =======\n\n\t\tif testVar == 40 { // not table-based\n\t\t} else { // not table-based\n\t\t}\n\n\t\tif tc.input == 0 { // table-based\n\t\t} else { // table-based because in a chain below a table-based clause\n\t\t}\n\n\t\tif testVar == 30 { // not table-based\n\t\t} else if packageConst == 10 { // not table-based\n\t\t} else if tc.shouldErr { // table-based\n\t\t} else if testConst \u003c 0 { // not table-based on its own, but table-based because in a chain below a table-based clause\n\t\t} else { // not table-based on its own, but table-based because in a chain below a table-based clause\n\t\t}\n\n\t\tif testVar == 30 { // not table-based\n\t\t\tif tc.check != nil { // table-based\n\t\t\t\tif testConst \u003c 0 { // not table-based, but counted toward the length of its table-based parent\n\t\t\t\t\tif tc.input \u003e 0 { // table-based\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t\tif testConst \u003c 0 { // not table-based\n\t\t\t}\n\t\t}\n\t}\n}",
+    "funcDecl": "// TestTableBasedConditionals has multiple table-based conditionals and relevant edge cases inside its runner loop.\nfunc TestTableBasedConditionals(t *testing.T) {\n\ttestVar := 20\n\tconst testConst = 21\n\tlocalFunc := func(_ int) bool { return false }\n\tlocalStruct := struct{ act func(_ int) bool }{act: localFunc}\n\n\ttype testScenario struct {\n\t\tname       string\n\t\tinput      int\n\t\twant       int\n\t\tshouldErr  bool\n\t\terrorMsg   string\n\t\tcheck      func() bool\n\t\tanyData    any\n\t\tmapData    map[string]int\n\t\tstructData struct{ x int }\n\t}\n\ttests := []testScenario{\n\t\t{name: \"case1\", check: func() bool { return false }},\n\t\t{name: \"case2\", check: func() bool { return true }},\n\t}\n\tfor i, tc := range tests {\n\n\t\t// ======= isolated table-based conditionals =======\n\n\t\tif tc.shouldErr { // field direct usage\n\t\t}\n\t\tif !tc.shouldErr { // field direct usage (with negation)\n\t\t}\n\t\tif tc.check != nil { // field comparison against built-in\n\t\t}\n\t\tif tc.errorMsg != \"\" { // field comparison against literal\n\t\t}\n\t\tif tc.input == packageConst { // field comparison against package constant\n\t\t}\n\t\tif tc.input != testConst { // field comparison against local constant\n\t\t}\n\t\tif tc.check() { // field function call\n\t\t}\n\t\tif len(tc.name) == 0 { // built-in function with field argument\n\t\t}\n\t\tif tc.structData.x \u003e 0 { // field struct member access\n\t\t}\n\t\tif (\u0026tc.input) != \u0026(*(\u0026tc.want)) { // field usage with pointer operations or parentheses\n\t\t}\n\t\tif i%2 == 0 { // loop index variable usage\n\t\t}\n\t\tif tests[i].input \u003e 0 { // index-based scenario field access\n\t\t}\n\n\t\tif _, ok := tc.anyData.(string); ok { // field type assertion\n\t\t}\n\t\tif val, ok := tc.mapData[\"key\"]; ok \u0026\u0026 val \u003e 0 { // field map access\n\t\t}\n\t\tif testVar == 10 \u0026\u0026 tc.shouldErr { // AND with table-based part\n\t\t}\n\t\tif testVar == 10 || tc.shouldErr { // OR with table-based part\n\t\t}\n\t\t// field usage in own initializer, with at least one table-based part\n\t\tif input, other := tc.input+1, 0; input \u003c other {\n\t\t}\n\t\t// regular variable in own initializer, AND with at least one table-based part\n\t\tif cond := testVar \u003e 0; cond \u0026\u0026 tc.shouldErr {\n\t\t}\n\t\t// AND/OR with table-based parts, and at least one table-based part\n\t\tif testVar == 20 \u0026\u0026 ((testConst == 20 \u0026\u0026 localFunc(tc.want)) || tc.input == 10) {\n\t\t}\n\t\t// variables in own initializer, plus AND/OR with at least one table-based part\n\t\tif one, val := 1, tc.input; one \u003e 0 \u0026\u0026 (testVar == 20 || (tc.shouldErr \u0026\u0026 val \u003c 0)) {\n\t\t}\n\n\t\t// ======= non-table-based conditionals =======\n\n\t\tif testVar == 10 { // regular variable usage alone\n\t\t}\n\t\tif testConst == 10 { // constant usage alone\n\t\t}\n\t\tif tc.input \u003e testVar { // field comparison against regular variable\n\t\t}\n\t\tif localFunc(tc.input) { // user-defined function with field argument\n\t\t}\n\t\tif localStruct.act(tc.input) { // function field call from non-scenario struct\n\t\t}\n\t\tif strings.Contains(tc.name, \"x\") { // library function\n\t\t}\n\t\t// regular variable only in own initializer\n\t\tif bad := testVar * 2; bad \u003e tc.input {\n\t\t}\n\t\t// AND/OR with only non-table-based parts\n\t\tif testVar == 20 \u0026\u0026 ((testConst == 20 \u0026\u0026 localFunc(tc.want)) || tc.input == testVar) {\n\t\t}\n\n\t\t// use of variables from disallowed sources\n\t\tfor _, loopVar := range []bool{true, false} {\n\t\t\tif outerIfVar := !loopVar || true; outerIfVar {\n\t\t\t\tif outerIfVar || loopVar \u0026\u0026 tc.input \u003e testVar || tc.input \u003e packageVar {\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\n\t\t// ======= table-based clause propagation \u0026 nesting =======\n\n\t\tif testVar == 40 { // not table-based\n\t\t} else { // not table-based\n\t\t}\n\n\t\tif tc.input == 0 { // table-based\n\t\t} else { // table-based because in a chain below a table-based clause\n\t\t}\n\n\t\tif testVar == 30 { // not table-based\n\t\t} else if packageConst == 10 { // not table-based\n\t\t} else if tc.shouldErr { // table-based\n\t\t} else if testConst \u003c 0 { // not table-based on its own, but table-based because in a chain below a table-based clause\n\t\t} else { // not table-based on its own, but table-based because in a chain below a table-based clause\n\t\t}\n\n\t\tif testVar == 30 { // not table-based\n\t\t\tif tc.check != nil { // table-based\n\t\t\t\tif testConst \u003c 0 { // not table-based, but counted toward the length of its table-based parent\n\t\t\t\t\tif tc.input \u003e 0 { // table-based\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t\tif testConst \u003c 0 { // not table-based\n\t\t\t}\n\t\t}\n\n\t\tif val := tc.input; false { // not table-based because condition has no table-based parts\n\t\t} else if added := val + 1; false { // not table-based because condition has no table-based parts\n\t\t} else if val := -1; val \u003e 0 { // not table-based because table-based variable is shadowed by one that is not table-based\n\t\t} else if added \u003e 0 { // table-based using initializer variable from an earlier clause\n\t\t}\n\n\t\t// ======= switch statements =======\n\n\t\t// simple table-based switch expression\n\t\tswitch tc.input {\n\t\tcase testVar: // not table-based (`tc.input == testVar`)\n\t\tcase testConst: // table-based (`tc.input == testConst`)\n\t\tdefault: // table-based because in a chain below a table-based case\n\t\t}\n\n\t\t// more complex table-based switch expression\n\t\tswitch len(tc.name) + 1 {\n\t\tcase testVar: // not table-based (`len(tc.name) + 1 == testVar`)\n\t\tcase 10: // table-based (`len(tc.name) + 1 == 10`)\n\t\t}\n\n\t\t// table-based switch expression involving initializer\n\t\tswitch val := tc.input; val {\n\t\tcase packageVar: // not table-based (`tc.input == packageVar`)\n\t\tcase 20: // table-based (`tc.input == 20`)\n\t\tdefault: // table-based because in a chain below a table-based case\n\t\t}\n\n\t\t// table-based switch expression involving regular variable in initializer\n\t\tswitch input, other := tc.input, packageVar; input {\n\t\tcase other: // not table-based (`input == other`)\n\t\tcase strings.Count(\"strawberry\", \"r\"): // not table-based (`input == strings.Count(...)`)\n\t\tcase testConst: // table-based (`input == testConst`)\n\t\t}\n\n\t\t// cases with multiple expressions are evaluated like OR operations\n\t\tswitch tc.input {\n\t\tcase testVar, packageVar: // not table-based (`tc.input == testVar || tc.input == packageVar`)\n\t\tcase testConst, packageVar: // table-based (`tc.input == testConst || tc.input == packageVar`)\n\t\t}\n\n\t\t// missing switch expression is equivalent to `true`, so each case is evaluated like an if clause\n\t\tswitch {\n\t\tcase testVar == 10 || testConst \u003c 200: // not table-based\n\t\tcase tc.mapData[\"asdf\"] == 9: // table-based\n\t\tcase testConst == 5: // not table-based on its own, but table-based because in a chain below a table-based case\n\t\t}\n\n\t\t// missing switch expression with initializer\n\t\tswitch x := tc.input; {\n\t\tcase testVar == 2: // not table-based\n\t\tcase x == 10: // table-based\n\t\tcase tc.want == x \u0026\u0026 x \u003e packageVar: // table-based\n\t\tcase x == testVar: // not table-based on its own, but table-based because in a chain below a table-based case\n\t\tdefault: // table-based because in a chain below a table-based case\n\t\t}\n\n\t\t// type switch on table-based variable, so all cases are table-based\n\t\tswitch data := tc.anyData; data.(type) {\n\t\tcase nil:\n\t\tcase string:\n\t\tdefault:\n\t\t}\n\n\t\t// ======= switch statements on non-table-based expressions =======\n\n\t\t// disallowed variable as switch expression, so all cases are not table-based\n\t\tswitch x := testVar; x {\n\t\tcase 2: // not table-based (`testVar == 2`)\n\t\tcase tc.input: // not table-based (`testVar == tc.input`)\n\t\tdefault: // not table-based\n\t\t}\n\n\t\t// neutral variable as switch expression\n\t\tswitch packageConst {\n\t\tcase 20: // not table-based (`packageConst == 20`)\n\t\tcase testVar: // not table-based (`packageConst == testVar`)\n\t\tcase tc.input: // table-based (`packageConst == tc.input`)\n\t\t}\n\n\t\t// type switch on non-table-based variable, so all cases are not table-based\n\t\tswitch data := any(\"data\"); data.(type) {\n\t\tcase string:\n\t\tcase int:\n\t\tdefault:\n\t\t}\n\n\t\t// ======= other switch statement behavior =======\n\n\t\t// position of \"default\" case has no effect on table-based status\n\t\tswitch tc.input {\n\t\tdefault: // table-based because the last regular case in the chain is table-based\n\t\tcase 100: // table-based\n\t\tcase 200: // not table-based on its own, but table-based because in a chain below a table-based case\n\t\t}\n\n\t\t// fallthrough has no effect on table-based status\n\t\tswitch {\n\t\tcase testVar == 10: // not table-based\n\t\tcase testConst == 30: // not table-based\n\t\t\tfallthrough\n\t\tcase tc.input == 10: // table-based\n\t\t\tfallthrough\n\t\tcase testConst == 5: // not table-based on its own, but table-based because in a chain below a table-based case\n\t\t\tfallthrough\n\t\tdefault: // table-based because in a chain below a table-based case\n\t\t}\n\n\t\t// nesting behaves the same as if/else chains\n\t\tswitch tc.input {\n\t\tcase 1: // table-based\n\t\t\tswitch testVar { // not table-based, but counted toward the length of its table-based parent\n\t\t\tcase 2: // not table-based\n\t\t\t\tif tc.shouldErr { // table-based\n\t\t\t\t}\n\t\t\tdefault: // not table-based\n\t\t\t\tif tc.shouldErr { // table-based\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}",
     "importPath": "",
     "name": "TestTableBasedConditionals",
     "package": "sampleproj",

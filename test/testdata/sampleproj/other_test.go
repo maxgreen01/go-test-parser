@@ -177,8 +177,18 @@ func TestConditionals(t *testing.T) {
 		}
 
 		if tc.input%2 == 0 {
-			if got := Double(tc.input); got < tc.want {
-				t.Errorf("got %d, want at least %d", got, tc.want)
+			switch tc.input {
+			case 4:
+				if got := Double(tc.input); got < tc.want {
+					t.Errorf("got %d, want at least %d", got, tc.want)
+				}
+				fallthrough
+			case 6:
+				flag = false
+			default:
+				if flag {
+					flag = false
+				}
 			}
 		} else if helperConditional(&tc) == 1 {
 			flag = false

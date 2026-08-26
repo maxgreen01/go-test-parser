@@ -2,6 +2,7 @@ package testcase
 
 import (
 	"go/ast"
+	"log/slog"
 	"slices"
 
 	"github.com/dave/dst"
@@ -135,76 +136,102 @@ type controlFlowAnalyzer struct {
 	nodeToExpanded map[dst.Node]*ExpandedStatement // Mapping of DST nodes to their corresponding ExpandedStatements, used for expanding function calls
 }
 
+// Returns whether the given AST or DST node represents an active control flow statement
+// that is being analyzed under the current controlFlowAnalyzer configuration.
+func (cfa *controlFlowAnalyzer) isControlFlowActive(node any) bool {
+	if node == nil {
+		return false
+	}
+
+	if cfa.analyzeLoops || cfa.analyzeControlFlow {
+		switch node.(type) {
+		case *ast.ForStmt, *ast.RangeStmt, *dst.ForStmt, *dst.RangeStmt:
+			return true
+		}
+	}
+	if cfa.analyzeConditionals || cfa.analyzeControlFlow {
+		switch node.(type) {
+		case *ast.IfStmt, *dst.IfStmt:
+			return true
+		}
+	}
+	if cfa.analyzeControlFlow {
+		switch node.(type) {
+		case *ast.SwitchStmt, *ast.TypeSwitchStmt, *dst.SwitchStmt, *dst.TypeSwitchStmt:
+			return true
+		}
+	}
+
+	return false
+}
+
 // Recursively inspects a DST node and its children (including expanded function calls) to detect control flow statements and
 // metadata features. Only saves control flow statements with types corresponding to the specified controlFlowAnalyzer configuration.
 // Returns a slice of all detected top-level (non-nested) control flow statements, with nested statements stored within their parents.
 //
 // Expects that the controlFlowAnalyzer has already been initialized with the necessary context. Uses a map for avoiding control flow
 // statements that have already been analyzed.
-func (cfa *controlFlowAnalyzer) walk(root dst.Node, parentFeatures *features.FeatureSet, seen map[dst.Node]bool) []ControlFlowStatement {
+func (cfa *controlFlowAnalyzer) walk(root dst.Node, parentFeatures *features.FeatureSet, seenCFS map[dst.Node]bool) []ControlFlowStatement {
 	var results []ControlFlowStatement
 
 	// Walk the expanded statement tree and inspect each non-nil node within each statement.
 	WalkExpanded(root, cfa.nodeToExpanded, func(node dst.Node) bool {
 		// Count the number of statements encountered
-		var countIfClauses bool
+		var countClauses bool
 		if stmt, ok := node.(dst.Stmt); ok && parentFeatures != nil {
 			counted := cfa.CountStatement(stmt, parentFeatures)
-			if _, ok := node.(*dst.IfStmt); ok && counted {
-				// Even though the root IfStmt was counted, the other clauses themselves won't be counted here because
-				// they're only visited inside CreateIfStmt. Instead, we manually count them below.
-				countIfClauses = true
+			switch node.(type) {
+			case *dst.IfStmt, *dst.SwitchStmt, *dst.TypeSwitchStmt:
+				// Even though the root statement was counted, the other clauses/cases themselves won't be counted here because
+				// they're only visited inside the relevant creation functions. Instead, we manually count them below.
+				if counted {
+					countClauses = true
+				}
 			}
 		}
 
-		// Actually inspect the node
-		switch node := node.(type) {
-		case *dst.RangeStmt, *dst.ForStmt:
-			if !(cfa.analyzeLoops || cfa.analyzeControlFlow) {
-				return true // Pass through this node without saving it, but search its children
-			}
-			if seen[node] {
-				return false // Skip already-analyzed node entirely
-			}
-			seen[node] = true
-
-			// Analyze the loop and detect any children using recursion
-			loop := CreateLoop(node, cfa)
-			results = append(results, loop)
-
-			// Stop inspecting descendants because the body and header have already been processed recursively
-			return false
-
-		case *dst.IfStmt:
-			if !(cfa.analyzeConditionals || cfa.analyzeControlFlow) {
-				return true // Pass through this node without saving it, but search its children
-			}
-			if seen[node] {
-				return false // Skip already-analyzed node entirely
-			}
-			seen[node] = true
-
-			// Analyze the conditional and detect any children using recursion
-			ifStmt := CreateIfStmt(node, cfa)
-			results = append(results, ifStmt)
-
-			if parentFeatures != nil && countIfClauses {
-				// The root IfStmt clause has already been counted, so manually count the other clauses toward the parent's length
-				parentFeatures.Length += len(ifStmt.Clauses) - 1
-			}
-
-			// Stop inspecting descendants because the clauses have already been processed recursively
-			return false
-
-		default:
-			// Check any other non-nil nodes for metadata features
+		// Check any nodes that aren't active control flow statements for metadata features, but nothing more specific
+		if !cfa.isControlFlowActive(node) {
 			if parentFeatures != nil {
 				RegisterNode(parentFeatures, node, cfa.tc, cfa.nodeToExpanded)
 			}
+			// Continue descending to search for additional control flow statements
+			return true
 		}
 
-		// Continue descending to search for additional control flow statements
-		return true
+		// Inspect active control flow statements
+
+		if seenCFS[node] {
+			return false // Skip already-analyzed control flow statement entirely
+		}
+		seenCFS[node] = true
+
+		// Analyze the control flow statement and detect any children using recursion
+		var extraClauses int
+		switch node := node.(type) {
+		case *dst.RangeStmt, *dst.ForStmt:
+			loop := CreateLoop(node.(dst.Stmt), cfa)
+			results = append(results, loop)
+		case *dst.IfStmt:
+			ifStmt := CreateIfStmt(node, cfa)
+			results = append(results, ifStmt)
+			// The root IfStmt clause has already been counted, but the other (n-1) clauses haven't been counted toward the parent's length
+			extraClauses = len(ifStmt.Clauses) - 1
+		case *dst.SwitchStmt, *dst.TypeSwitchStmt:
+			switchStmt := CreateSwitchStmt(node.(dst.Stmt), cfa)
+			results = append(results, switchStmt)
+			// The SwitchStmt itself has already been counted, but none of the case clauses have been counted toward the parent's length
+			extraClauses = len(switchStmt.Cases)
+		default:
+			slog.Error("Encountered an active control flow statement with an unexpected type", "type", node)
+		}
+
+		if parentFeatures != nil && countClauses {
+			parentFeatures.Length += extraClauses
+		}
+		// Stop inspecting descendants because all of the statement's children have already been processed recursively
+		return false
+
 	})
 
 	return results
@@ -231,15 +258,15 @@ func (cfa *controlFlowAnalyzer) analyzeNested(nodes []dst.Node, parentFeatures *
 // TODO SOON / MAYBE - make this into a `FeatureSet` method once we can separate it from TestCase circular dependency
 // CountStatement increments the length of the given FeatureSet if the statement matches the required conditions.
 // This verifies that the statement originates from inside the control flow body, can ignore statements defined
-// outside the control flow statement's function (based on the cfa configuration), and ensures the statement is
-// not nested inside another control flow block. Returns true if the statement was counted, false otherwise.
+// outside the control flow statement's function (based on the cfa configuration), and ignores statements nested
+// inside another active control flow statement. Returns true if the statement was counted, false otherwise.
 func (cfa *controlFlowAnalyzer) CountStatement(stmt dst.Stmt, featureSet *features.FeatureSet) bool {
 	if stmt == nil || featureSet == nil {
 		return false
 	}
 
 	switch s := stmt.(type) {
-	case *dst.BlockStmt, *dst.CaseClause, *dst.CommClause, *dst.EmptyStmt:
+	case *dst.BlockStmt, *dst.CommClause, *dst.EmptyStmt:
 		// Skip block containers from being counted directly
 		return false
 	case *dst.ExprStmt:
@@ -278,7 +305,7 @@ func (cfa *controlFlowAnalyzer) CountStatement(stmt dst.Stmt, featureSet *featur
 	}
 
 	// Check that the statement is directly inside the control flow statement's body or an expanded function body,
-	// and not nested inside another control flow statement.
+	// and not nested inside another active control flow statement.
 
 	// Find all the statement's structural parents
 	path := asttools.GetEnclosingNodes(astNode.Pos(), cfa.tc.GetPackageFiles())
@@ -287,28 +314,26 @@ func (cfa *controlFlowAnalyzer) CountStatement(stmt dst.Stmt, featureSet *featur
 		return false
 	}
 
-	// This access is safe because the node we searched for could never be the AST file itself, which is always the last element
-	parent := path[stmtIdx+1]
-
-	// Check if the statement is directly inside the control flow statement's body
-	isDirectInBody := (parent == featureSet.BodyBlock)
-
-	// Check if the statement is directly inside an expanded function's body, which happens when
-	// its grandparent is a function, and its parent is the corresponding block statement
-	isDirectInFunc := false
-	if len(path) > stmtIdx+2 {
-		switch fn := path[stmtIdx+2].(type) {
-		case *ast.FuncDecl:
-			isDirectInFunc = (fn.Body == parent)
-		case *ast.FuncLit:
-			isDirectInFunc = (fn.Body == parent)
+	// Traverse the statement's ancestors, breaking once the nearest active control flow statement or function is found.
+	// Skip the statement itself (`path[0]`) so that nested control flow statements will be counted correctly within their parent.
+	// Increment the parent's length if the statement isn't nested inside another active control flow statement.
+	for _, ancestor := range path[stmtIdx+1:] {
+		if ancestor == featureSet.BodyBlock {
+			// The statement's nearest active control flow statement is the current parent
+			featureSet.Length++
+			return true
 		}
-	}
-
-	// Increment the length because the statement isn't nested in another control flow statement
-	if isDirectInBody || isDirectInFunc {
-		featureSet.Length++
-		return true
+		switch ancestor.(type) {
+		case *ast.FuncDecl, *ast.FuncLit:
+			// The statement is part of an expanded function's body and isn't inside a different active control flow statement
+			featureSet.Length++
+			return true
+		}
+		if cfa.isControlFlowActive(ancestor) {
+			// The statement is part of an active control flow statement that isn't the current parent,
+			// so it should've already been counted toward that other control flow statement's length.
+			break
+		}
 	}
 	return false
 }

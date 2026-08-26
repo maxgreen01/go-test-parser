@@ -34,9 +34,9 @@
             "hasSubtest": false,
             "inHelper": true,
             "indicatesTableDriven": false,
-            "length": 1,
+            "length": 2,
             "loopType": "iterative indexed",
-            "totalLength": 1
+            "totalLength": 2
           }
         ],
         "totalLength": 6

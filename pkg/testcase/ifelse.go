@@ -38,21 +38,24 @@ func AnalyzeConditionals(tc *TestCase, scenarioSet *ScenarioSet, parsedStmts []*
 // IfStmt represents an entire if/else chain detected in a table-driven test.
 // This primarily serves as a container of IfClause elements, which store more detailed information about the individual branches of the if/else chain.
 type IfStmt struct {
-	Content     string      `json:"content"`     // The DST code of the full statement, converted to a string
-	TotalLength int         `json:"totalLength"` // Total number of statements in this if/else chain, including inside nested statements
-	Clauses     []*IfClause `json:"clauses"`     // List of all branches in the statement
-	stmt        *dst.IfStmt `json:"-"`           // Underlying DST node
+	Content         string                      `json:"content"`     // The DST code of the full statement, converted to a string
+	TotalLength     int                         `json:"totalLength"` // Total number of statements in this if/else chain, including inside nested statements
+	Clauses         []*IfClause                 `json:"clauses"`     // List of all branches in the statement
+	stmt            *dst.IfStmt                 `json:"-"`           // Underlying DST node
+	initVarStatuses map[string]tableBasedStatus `json:"-"`           // The table-based status of any variables assigned in initializers across all the clauses
+
 }
 
 // Compile-time interface check
 var _ ControlFlowStatement = (*IfStmt)(nil)
 
-// Creates an IfStmt instance representing an entire if/else chain, and analyzes the clause's inner statements in a depth-first traversal
+// Creates an IfStmt instance representing an entire if/else chain, and analyzes the clauses' inner statements in a depth-first traversal
 // to detect nested control flow statements and metadata features.
 func CreateIfStmt(stmt *dst.IfStmt, cfa *controlFlowAnalyzer) *IfStmt {
 	ifStmt := &IfStmt{
-		Content: asttools.NodeToString(stmt),
-		stmt:    stmt,
+		Content:         asttools.NodeToString(stmt),
+		stmt:            stmt,
+		initVarStatuses: make(map[string]tableBasedStatus),
 	}
 
 	// Convert nested DST "else" branches into a flat slice of IfClause elements, and analyze the statements within each clause
@@ -67,7 +70,7 @@ func CreateIfStmt(stmt *dst.IfStmt, cfa *controlFlowAnalyzer) *IfStmt {
 			clauseType = IfClauseTypeThen
 		}
 
-		ifClause := CreateIfClause(curr, clauseType, cfa)
+		ifClause := CreateIfClause(curr, clauseType, ifStmt, cfa)
 		ifStmt.Clauses = append(ifStmt.Clauses, ifClause)
 
 		// Move to the next clause in the chain
@@ -77,7 +80,7 @@ func CreateIfStmt(stmt *dst.IfStmt, cfa *controlFlowAnalyzer) *IfStmt {
 
 		} else if elseBlock, ok := curr.Else.(*dst.BlockStmt); ok {
 			// Finish looping with the "else" clause
-			elseClause := CreateIfClause(elseBlock, IfClauseTypeElse, cfa)
+			elseClause := CreateIfClause(elseBlock, IfClauseTypeElse, ifStmt, cfa)
 			ifStmt.Clauses = append(ifStmt.Clauses, elseClause)
 			break
 		} else {
@@ -89,12 +92,11 @@ func CreateIfStmt(stmt *dst.IfStmt, cfa *controlFlowAnalyzer) *IfStmt {
 	// Propagate table-based conditional status to any clauses below a table-based clause in the same chain
 	foundTableBasedClause := false
 	for _, clause := range ifStmt.Clauses {
-		if clause.IsTableBased {
-			foundTableBasedClause = true
-			continue
-		}
 		if foundTableBasedClause {
 			clause.IsTableBased = true
+		}
+		if clause.IsTableBased {
+			foundTableBasedClause = true
 		}
 	}
 
@@ -155,7 +157,7 @@ func (ifs *IfStmt) GetEnclosingFunction() ast.Node {
 type IfClause struct {
 	Type                IfClauseType           `json:"type"`                // Type of this clause with respect to the if/else chain (then, else if, else)
 	Condition           string                 `json:"condition,omitempty"` // String representation of the condition expression, if any
-	Variables           []*IfVarBehavior       `json:"variables,omitempty"` // Variables and fields used in the condition, if any
+	Variables           []*VarBehavior         `json:"variables,omitempty"` // Variables and fields used in the condition, if any
 	IsTableBased        bool                   `json:"isTableBased"`        // Whether the clause represents table-based conditional logic
 	features.FeatureSet                        // Detected metadata features, embedded because it saves an unnecessary layer of nesting
 	NestedStatements    []ControlFlowStatement `json:"nestedStatements,omitempty"` // Additional control flow statements that are contained within this branch, if any
@@ -168,7 +170,7 @@ var _ ControlFlowStatement = (*IfClause)(nil)
 
 // Creates an IfClause instance representing a single branch of an if/else chain, and analyzes the clause's inner statements in a depth-first
 // traversal to detect nested control flow statements and metadata features.
-func CreateIfClause(clauseStmt dst.Stmt, clauseType IfClauseType, cfa *controlFlowAnalyzer) *IfClause {
+func CreateIfClause(clauseStmt dst.Stmt, clauseType IfClauseType, parentIf *IfStmt, cfa *controlFlowAnalyzer) *IfClause {
 	enclosingFuncs, _ := cfa.tc.GetEnclosingFunctions(clauseStmt)
 	clause := &IfClause{
 		Type:       clauseType,
@@ -186,7 +188,7 @@ func CreateIfClause(clauseStmt dst.Stmt, clauseType IfClauseType, cfa *controlFl
 		if stmt.Init != nil {
 			clause.Condition = asttools.NodeToString(stmt.Init) + "; " + clause.Condition
 		}
-		clause.Variables, clause.IsTableBased = analyzeCondition(stmt, cfa)
+		clause.Variables, clause.IsTableBased = analyzeIfCondition(stmt, parentIf, cfa)
 
 		// Manually search for nested statements
 		clause.NestedStatements = cfa.analyzeNested([]dst.Node{stmt.Init, stmt.Cond, stmt.Body}, &clause.FeatureSet)
@@ -231,51 +233,62 @@ func (c *IfClause) GetEnclosingFunction() ast.Node {
 	return c.OuterEnclosingFunc
 }
 
-// IfVarBehavior stores behavior details and source scope for a variable in a condition.
-type IfVarBehavior struct {
-	Name   string       `json:"name"`             // Name of the variable, e.g., `tc.Value`, `localVal[i]`, `err`
-	Source IfVarSource  `json:"source"`           // Classification of the location where the variable is defined
-	Usages []IfVarUsage `json:"usages,omitempty"` // Classifications of the ways the variable is used in the condition
+// VarBehavior stores behavior details and source scope for a variable in a condition.
+type VarBehavior struct {
+	Name   string     `json:"name"`             // Name of the variable, e.g., `tc.Value`, `localVal[i]`, `err`
+	Source VarSource  `json:"source"`           // Classification of the location where the variable is defined
+	Usages []VarUsage `json:"usages,omitempty"` // Classifications of the ways the variable is used in the condition
 }
 
 // Analyzes an if clause's condition (including the initializer) to extract any variables that are used and classify their behavior.
 // Also checks whether the condition represents table-based logic based on the variables it involves.
-func analyzeCondition(stmt *dst.IfStmt, cfa *controlFlowAnalyzer) ([]*IfVarBehavior, bool) {
-	var behaviors []*IfVarBehavior
+func analyzeIfCondition(stmt *dst.IfStmt, parentIf *IfStmt, cfa *controlFlowAnalyzer) ([]*VarBehavior, bool) {
+	var behaviors []*VarBehavior
 
-	// Analyze the initializer statement to detect its variables (both RHS and LHS), even though the RHS is the only part that should influence the table-based status
-	initBehaviors, initTableBased := analyzeConditionPart(stmt.Init, cfa, stmt, nil)
+	initBehaviors, _ := analyzeConditionInit(stmt.Init, cfa, stmt, parentIf.stmt, parentIf.initVarStatuses)
 	behaviors = append(behaviors, initBehaviors...)
 
-	// Do a second fine-grained pass to track of the table-based status of each assigned variable
-	// todo CLEANUP - string map key isn't ideal, but the alternative is a slice of `dst.Expr` that we search using `dstequal` which is just annoying. This is because each actual `ident` is unique
-	initVarStatuses := make(map[string]tableBasedStatus)
-	switch init := stmt.Init.(type) {
-	case *dst.AssignStmt:
-		if len(init.Lhs) == len(init.Rhs) {
-			// According to the Go spec, each RHS must be single-valued, so each corresponding LHS is independent -- check table-based status for each RHS individually
-			for i, rhs := range init.Rhs {
-				_, rhsTableBased := analyzeConditionPart(rhs, cfa, stmt, nil)
-				initVarStatuses[asttools.NodeToString(init.Lhs[i])] = rhsTableBased
-			}
-		} else {
-			// According to the Go spec, the only other possible RHS must be a single multi-valued expression, so all the LHS variables are set by it
-			for _, lhs := range init.Lhs {
-				initVarStatuses[asttools.NodeToString(lhs)] = initTableBased
-			}
-		}
-	}
-
-	// Split the condition by logical operators for the table-based check, but analyze all of them and merge their results
+	// Split the condition by logical operators for the table-based check, then analyze each of them and merge their results
 	isTableBased := false
 	for _, part := range splitByLogicalOp(stmt.Cond) {
-		partBehaviors, partTableBased := analyzeConditionPart(part, cfa, stmt, initVarStatuses)
+		partBehaviors, partTableBased := analyzeConditionPart(part, cfa, stmt, parentIf.stmt, parentIf.initVarStatuses)
 		// Merge results from this part into the overall results
 		behaviors = mergeVarBehaviors(behaviors, partBehaviors...)
 		isTableBased = isTableBased || partTableBased == tableBasedStatusTableBased // The condition is table-based if ANY of its parts are table-based
 	}
 
 	return behaviors, isTableBased
+}
+
+// Analyzes an initialization or assignment node to detect its variables and track the table-based status of each assigned variable.
+// Populates the provided initVarStatuses map with the table-based status of any variables assigned in the node.
+// todo CLEANUP - string map key isn't ideal (esp. b/c of variable shadowing, even though overwriting old names is technically accurate for the most part),
+// but the alternative is a slice of `dst.Expr` that we search using `dstequal` which is kinda annoying (but would be needed because each actual `ident` is unique)
+func analyzeConditionInit(node dst.Node, cfa *controlFlowAnalyzer, condStmt dst.Stmt, parentStmt dst.Stmt, initVarStatuses map[string]tableBasedStatus) ([]*VarBehavior, tableBasedStatus) {
+	if node == nil {
+		return nil, tableBasedStatusNeutral
+	}
+
+	// Analyze the whole node to detect all its variables. For assignments, the RHS is the only part that should influence the table-based status.
+	behaviors, stmtTableBased := analyzeConditionPart(node, cfa, condStmt, parentStmt, initVarStatuses)
+
+	// Do a second fine-grained pass to track the table-based status of each assigned variable
+	if assign, ok := node.(*dst.AssignStmt); ok && initVarStatuses != nil {
+		if len(assign.Lhs) == len(assign.Rhs) {
+			// According to the Go spec, each RHS must be single-valued, so each corresponding LHS is independent -- check table-based status for each RHS individually
+			for i, rhs := range assign.Rhs {
+				_, rhsTableBased := analyzeConditionPart(rhs, cfa, condStmt, parentStmt, initVarStatuses)
+				initVarStatuses[asttools.NodeToString(assign.Lhs[i])] = rhsTableBased
+			}
+		} else {
+			// According to the Go spec, the only other possible RHS must be a single multi-valued expression, so all the LHS variables are set by it
+			for _, lhs := range assign.Lhs {
+				initVarStatuses[asttools.NodeToString(lhs)] = stmtTableBased
+			}
+		}
+	}
+
+	return behaviors, stmtTableBased
 }
 
 // tableBasedStatus describes the table-based status of an intermediate expression related to an if/else clause's condition.
@@ -287,11 +300,27 @@ const (
 	tableBasedStatusTableBased                         // the expression is table-based because it involves the necessary variable(s) and does not contain any disallowed elements
 )
 
-// Analyzes a single part of an if clause's condition to extract any variables that are used and classify their behavior.
-// Also returns the table-based status of this condition part based on the variables it involves. `initVarStatuses` stores the table-based
-// statuses of any variables on the LHS of the if clause's `Init` statement, or is `nil` if the `Init` statement itself is being analyzed.
-func analyzeConditionPart(conditionPart dst.Node, cfa *controlFlowAnalyzer, ifStmt *dst.IfStmt, initVarStatuses map[string]tableBasedStatus) ([]*IfVarBehavior, tableBasedStatus) {
-	var behaviors []*IfVarBehavior
+// Combines two table-based statuses that represent two parts of a single expression.
+// Note: this is an extension of the table-based status logic in `analyzeConditionPart()`, so these must stay in sync.
+//   - If EITHER status is Disallowed, the combined status is Disallowed.
+//   - Otherwise, if EITHER is TableBased, the combined status is TableBased.
+//   - Otherwise, the combined status is Neutral.
+func (s tableBasedStatus) Combine(other tableBasedStatus) tableBasedStatus {
+	if s == tableBasedStatusDisallowed || other == tableBasedStatusDisallowed {
+		return tableBasedStatusDisallowed
+	}
+	if s == tableBasedStatusTableBased || other == tableBasedStatusTableBased {
+		return tableBasedStatusTableBased
+	}
+	return tableBasedStatusNeutral
+}
+
+// Analyzes a single part of a condition node to extract any variables that are used and classify their behavior.
+// Also returns the table-based status of this condition part based on the variables it involves. `initVarStatuses` is expected to store the table-based
+// statuses of any variables defined in relation to this clause (e.g. the LHS of an if clause's `Init` statement), or be `nil` if the current part is from
+// an initializer node.
+func analyzeConditionPart(conditionPart dst.Node, cfa *controlFlowAnalyzer, condStmt dst.Stmt, parentStmt dst.Stmt, initVarStatuses map[string]tableBasedStatus) ([]*VarBehavior, tableBasedStatus) {
+	var behaviors []*VarBehavior
 	hasTableVar := false
 	hasNonTableBasedVar := false
 
@@ -350,12 +379,12 @@ func analyzeConditionPart(conditionPart dst.Node, cfa *controlFlowAnalyzer, ifSt
 
 		// Create a new variable behavior struct for this variable
 		name := asttools.NodeToString(target)
-		source := classifyVarSource(target, cfa.tc, ifStmt, cfa.scenarioSet)
-		behavior := &IfVarBehavior{Name: name, Source: source}
+		source := classifyVarSource(target, cfa.tc, condStmt, parentStmt, cfa.scenarioSet)
+		behavior := &VarBehavior{Name: name, Source: source}
 
-		// Classify the way this specific variable instance is used in either the `Init` or `Cond` of the if statement
+		// Classify the way this specific variable instance is used in this condition part
 		usage := classifyVarUsage(target, conditionPart)
-		if usage != IfVarUsageNone {
+		if usage != VarUsageNone {
 			behavior.Usages = append(behavior.Usages, usage)
 		}
 
@@ -365,14 +394,14 @@ func analyzeConditionPart(conditionPart dst.Node, cfa *controlFlowAnalyzer, ifSt
 		// Account for this variable in tracking whether the conditional is table-based.
 		// Always allow constant values, since they're effectively equivalent to literals.
 		switch behavior.Source {
-		case IfVarSourceScenario:
+		case VarSourceScenario:
 			// Conditional can't be table-based without a scenario var
 			hasTableVar = true
-		case IfVarSourceIfScope:
-			// If the variable was assigned in this conditional's `Init` statement, then its impact on table-based status depends entirely
+		case VarSourceInitStmt:
+			// If the variable was assigned in this conditional's initializer, then its impact on table-based status depends entirely
 			// on the corresponding value it was set to. Note that this includes existing variables that were reassigned even if they have
 			// sources that are usually disallowed, because we know for sure what they're being set to in the initializer.
-			if initVarStatuses == nil || usage == IfVarUsageVariableAssignment {
+			if initVarStatuses == nil || usage == VarUsageVariableAssignment {
 				// We're currently analyzing the initializer statement, so this shouldn't be reachable
 				break
 			}
@@ -385,9 +414,9 @@ func analyzeConditionPart(conditionPart dst.Node, cfa *controlFlowAnalyzer, ifSt
 				// Disallowed, including variables not found in the map (which should never happen)
 				hasNonTableBasedVar = true
 			}
-		case IfVarSourcePackageConst:
+		case VarSourcePackageConst:
 			// Allowed unconditionally, no effect on table-based status
-		case IfVarSourceLoopScope:
+		case VarSourceLoopScope:
 			// The variables defined in the runner loop are special cases that are allowed and can be considered table-based
 			// (even if they don't necessarily represent scenario fields)
 			if cfa.scenarioSet != nil && targetObj != nil && (targetObj == cfa.scenarioSet.runnerIndexVar || targetObj == cfa.scenarioSet.runnerValueVar) {
@@ -436,10 +465,10 @@ func splitByLogicalOp(expr dst.Expr) []dst.Expr {
 // Merges variable behaviors from `newBehaviors` into `existingBehaviors`, and returns the modified slice.
 // When a new behavior corresponds to a variable not already present in `existingBehaviors`, it is added to `existingBehaviors`.
 // Otherwise, adds the new variable's `Usages` to the corresponding behavior in `existingBehaviors`, ignoring duplicate values.
-func mergeVarBehaviors(existingBehaviors []*IfVarBehavior, newBehaviors ...*IfVarBehavior) []*IfVarBehavior {
+func mergeVarBehaviors(existingBehaviors []*VarBehavior, newBehaviors ...*VarBehavior) []*VarBehavior {
 	for _, newBehavior := range newBehaviors {
 		// Add the new behavior directly if it corresponds to a variable that isn't tracked already
-		existingIdx := slices.IndexFunc(existingBehaviors, func(existing *IfVarBehavior) bool { return existing.Name == newBehavior.Name })
+		existingIdx := slices.IndexFunc(existingBehaviors, func(existing *VarBehavior) bool { return existing.Name == newBehavior.Name })
 		if existingIdx < 0 {
 			existingBehaviors = append(existingBehaviors, newBehavior)
 			continue
@@ -457,38 +486,39 @@ func mergeVarBehaviors(existingBehaviors []*IfVarBehavior, newBehaviors ...*IfVa
 }
 
 // Determines the scope where a given variable was defined.
-func classifyVarSource(expr dst.Expr, tc *TestCase, ifStmt *dst.IfStmt, scenarioSet *ScenarioSet) IfVarSource {
+func classifyVarSource(expr dst.Expr, tc *TestCase, condStmt dst.Stmt, parentStmt dst.Stmt, scenarioSet *ScenarioSet) VarSource {
 	if expr == nil || tc == nil {
-		return IfVarSourceUnknown
+		return VarSourceUnknown
 	}
 
 	// Check if this expression represents the scenario or one of its fields
 	if scenarioSet.IsScenarioField(expr) {
-		return IfVarSourceScenario
+		return VarSourceScenario
 	}
 
 	// todo cleanup - could maybe return the root expression as the variable behavior struct's `name` field to strip operators
 	// Completely unwrap the expression of to get the "base" identifier, which might be the scenario object itself
 	rootIdent := asttools.GetRootIdent(expr, nil)
 	if rootIdent == nil {
-		return IfVarSourceUnknown
+		return VarSourceUnknown
 	}
 
 	// Find the definition of the variable
 	obj := tc.ObjectOf(rootIdent)
 	if obj == nil {
-		return IfVarSourceUnknown
+		return VarSourceUnknown
 	}
 
-	ifScope := tc.GetNodeScope(ifStmt)
-	if ifScope != nil && obj.Parent() == ifScope {
-		return IfVarSourceIfScope
+	condScope := tc.GetNodeScope(condStmt)
+	rootScope := tc.GetNodeScope(parentStmt)
+	if asttools.IsObjectDefinedInScopeChain(obj, condScope, rootScope) {
+		return VarSourceInitStmt
 	}
 
 	if scenarioSet != nil {
 		runnerLoopScope := tc.GetNodeScope(scenarioSet.Runner)
 		if runnerLoopScope != nil && asttools.IsScopeAncestor(runnerLoopScope, obj.Parent()) {
-			return IfVarSourceLoopScope
+			return VarSourceLoopScope
 		}
 	}
 
@@ -498,23 +528,23 @@ func classifyVarSource(expr dst.Expr, tc *TestCase, ifStmt *dst.IfStmt, scenario
 		innerEnclosingObjFunc := objEnclosingFuncs[0]
 		// If the definition's closest enclosing function is the original test function, it's test scope instead of helper scope
 		if innerEnclosingObjFunc != tc.DstToAst(tc.funcDecl) {
-			return IfVarSourceHelperFunc
+			return VarSourceHelperFunc
 		}
 	}
 
 	testFuncScope := tc.GetFunctionScope()
 	if testFuncScope != nil && asttools.IsScopeAncestor(testFuncScope, obj.Parent()) {
-		return IfVarSourceTestScope
+		return VarSourceTestScope
 	}
 
 	if _, isConst := obj.(*types.Const); isConst {
-		return IfVarSourcePackageConst
+		return VarSourcePackageConst
 	}
-	return IfVarSourcePackageVar
+	return VarSourcePackageVar
 }
 
 // Determines how a variable or field expression is used inside a conditional's header.
-func classifyVarUsage(target dst.Expr, conditionPart dst.Node) IfVarUsage {
+func classifyVarUsage(target dst.Expr, conditionPart dst.Node) VarUsage {
 	// Helper function to check if a node matches the target by unwrapping parentheses and stripping references & dereferences.
 	// Use strict equality comparison so we only match the one target node exactly.
 	isTarget := func(node dst.Node) bool {
@@ -536,12 +566,12 @@ func classifyVarUsage(target dst.Expr, conditionPart dst.Node) IfVarUsage {
 	// Check for `if target` outside the main inspection to avoid potential edge cases where the
 	// target is nested inside an expression that didn't match the expected patterns below.
 	if isTarget(conditionPart) {
-		return IfVarUsageDirectCheck
+		return VarUsageDirectCheck
 	}
 
-	result := IfVarUsageOther
+	result := VarUsageOther
 	dst.Inspect(conditionPart, func(node dst.Node) bool {
-		if node == nil || result != IfVarUsageOther {
+		if node == nil || result != VarUsageOther {
 			// Inspect the condition part, with short-circuiting once a result is found
 			return false
 		}
@@ -550,16 +580,16 @@ func classifyVarUsage(target dst.Expr, conditionPart dst.Node) IfVarUsage {
 		case *dst.AssignStmt:
 			for _, lhs := range n.Lhs {
 				if isTarget(lhs) {
-					result = IfVarUsageVariableAssignment
+					result = VarUsageVariableAssignment
 					return false
 				}
 			}
 		case *dst.UnaryExpr:
 			if n.Op == token.NOT && isTarget(n.X) {
-				result = IfVarUsageDirectCheck
+				result = VarUsageDirectCheck
 				return false
 			} else if n.Op != token.AND && isTarget(n.X) {
-				result = IfVarUsageComputation
+				result = VarUsageComputation
 				return false
 			}
 		case *dst.BinaryExpr:
@@ -571,41 +601,41 @@ func classifyVarUsage(target dst.Expr, conditionPart dst.Node) IfVarUsage {
 				// still classifies them as direct checks. However, this case is still used to handle nested logical operators that were
 				// not removed while splitting by logical operators.
 				if isTarget(n.X) || isTarget(n.Y) {
-					result = IfVarUsageDirectCheck
+					result = VarUsageDirectCheck
 					return false
 				}
 			case token.EQL, token.NEQ, token.LSS, token.LEQ, token.GTR, token.GEQ:
 				if isTarget(n.X) || isTarget(n.Y) {
-					result = IfVarUsageComparison
+					result = VarUsageComparison
 					return false
 				}
 			default: // according to the Go spec, the only other binary operators are addition or multiplication operators
 				if isTarget(n.X) || isTarget(n.Y) {
-					result = IfVarUsageComputation
+					result = VarUsageComputation
 					return false
 				}
 			}
 		case *dst.CallExpr:
 			// Check if target is the receiver of the method call (e.g. `val.IsValid()`)
 			if sel, ok := n.Fun.(*dst.SelectorExpr); ok && isTarget(sel.X) {
-				result = IfVarUsageMethodReceiver
+				result = VarUsageMethodReceiver
 				return false
 			}
 			// Check if target is the function name
 			if isTarget(n.Fun) {
-				result = IfVarUsageFunctionCall
+				result = VarUsageFunctionCall
 				return false
 			}
 			// Check if target is a function argument
 			for _, arg := range n.Args {
 				if isTarget(arg) {
-					result = IfVarUsageFunctionArg
+					result = VarUsageFunctionArg
 					return false
 				}
 			}
 		case *dst.TypeAssertExpr:
 			if isTarget(n.X) {
-				result = IfVarUsageTypeAssert
+				result = VarUsageTypeAssert
 				return false
 			}
 		}
@@ -617,7 +647,7 @@ func classifyVarUsage(target dst.Expr, conditionPart dst.Node) IfVarUsage {
 
 // ================================================================================================
 
-// IfClauseType represents the category of a conditional branch.
+// IfClauseType represents the category of an if statement branch.
 type IfClauseType int
 
 const (
@@ -664,144 +694,144 @@ func (ict *IfClauseType) UnmarshalJSON(data []byte) error {
 
 // ================================================================================================
 
-// IfVarSource represents the origin scope of a variable or field used in a conditional statement.
-type IfVarSource int
+// VarSource represents the origin scope of a variable or field used in a conditional statement.
+type VarSource int
 
 const (
-	IfVarSourceUnknown      IfVarSource = iota
-	IfVarSourceScenario                 // Part of the table-driven scenario object,   e.g. `tt.field` or `tt` itself
-	IfVarSourceIfScope                  // Defined within the initialization statement of the if/else clause being analyzed,   e.g. in `if val := helper(); val > 0`
-	IfVarSourceLoopScope                // Defined within the surrounding table-driven runner loop body
-	IfVarSourceHelperFunc               // Defined within a helper function or local closure
-	IfVarSourceTestScope                // Defined within the surrounding test function
-	IfVarSourcePackageConst             // Defined as a global CONSTANT in this package or imported from another package
-	IfVarSourcePackageVar               // Defined as a global VARIABLE in this package or imported from another package
+	VarSourceUnknown      VarSource = iota
+	VarSourceScenario               // Part of the table-driven scenario object,   e.g. `tt.field` or `tt` itself
+	VarSourceInitStmt               // Defined within the initialization statement of the if/else clause being analyzed,   e.g. in `if val := helper(); val > 0`
+	VarSourceLoopScope              // Defined within the surrounding table-driven runner loop body
+	VarSourceHelperFunc             // Defined within a helper function or local closure
+	VarSourceTestScope              // Defined within the surrounding test function
+	VarSourcePackageConst           // Defined as a global CONSTANT in this package or imported from another package
+	VarSourcePackageVar             // Defined as a global VARIABLE in this package or imported from another package
 )
 
-func (vs IfVarSource) String() string {
+func (vs VarSource) String() string {
 	switch vs {
-	case IfVarSourceScenario:
+	case VarSourceScenario:
 		return "scenario"
-	case IfVarSourceIfScope:
-		return "if scope"
-	case IfVarSourceLoopScope:
+	case VarSourceInitStmt:
+		return "init statement"
+	case VarSourceLoopScope:
 		return "loop scope"
-	case IfVarSourceTestScope:
+	case VarSourceTestScope:
 		return "test scope"
-	case IfVarSourceHelperFunc:
+	case VarSourceHelperFunc:
 		return "helper function"
-	case IfVarSourcePackageConst:
+	case VarSourcePackageConst:
 		return "package const"
-	case IfVarSourcePackageVar:
+	case VarSourcePackageVar:
 		return "package var"
 	default:
 		return "unknown"
 	}
 }
 
-func (vs IfVarSource) MarshalJSON() ([]byte, error) {
+func (vs VarSource) MarshalJSON() ([]byte, error) {
 	return json.Marshal(vs.String())
 }
 
-func (vs *IfVarSource) UnmarshalJSON(data []byte) error {
+func (vs *VarSource) UnmarshalJSON(data []byte) error {
 	var str string
 	if err := json.Unmarshal(data, &str); err != nil {
 		return err
 	}
 	switch str {
 	case "scenario":
-		*vs = IfVarSourceScenario
-	case "if scope":
-		*vs = IfVarSourceIfScope
+		*vs = VarSourceScenario
+	case "init statement":
+		*vs = VarSourceInitStmt
 	case "loop scope":
-		*vs = IfVarSourceLoopScope
+		*vs = VarSourceLoopScope
 	case "test scope":
-		*vs = IfVarSourceTestScope
+		*vs = VarSourceTestScope
 	case "helper function":
-		*vs = IfVarSourceHelperFunc
+		*vs = VarSourceHelperFunc
 	case "package const":
-		*vs = IfVarSourcePackageConst
+		*vs = VarSourcePackageConst
 	case "package var":
-		*vs = IfVarSourcePackageVar
+		*vs = VarSourcePackageVar
 	default:
-		*vs = IfVarSourceUnknown
+		*vs = VarSourceUnknown
 	}
 	return nil
 }
 
 // ================================================================================================
 
-// IfVarUsage represents the way a variable or field is used in a conditional's header (initialization statement and condition check).
-type IfVarUsage int
+// VarUsage represents the way a variable or field is used in a conditional's header (initialization statement and condition check).
+type VarUsage int
 
 const (
-	IfVarUsageNone               IfVarUsage = iota
-	IfVarUsageDirectCheck                   // Direct boolean check,    e.g. `if tt.ok` or `if !localBool`
-	IfVarUsageComparison                    // Binary comparison check,    e.g. `if tt.val == 5`
-	IfVarUsageMethodReceiver                // Method call receiver,    e.g. `if tt.field.IsValid()`
-	IfVarUsageFunctionCall                  // Local function call,    e.g. `if tt.setup()` or `if localFunc()`
-	IfVarUsageFunctionArg                   // Function call argument,    e.g. `if helper(tt.val)`
-	IfVarUsageComputation                   // Involved in a computation,    e.g. `if val/2 > 10`
-	IfVarUsageTypeAssert                    // Involved in a type assertion,    e.g. `if val.(string) == "hello"`
-	IfVarUsageVariableAssignment            // Variable assignment in init statement, e.g. `if got := ...`
-	IfVarUsageOther                         // Other type of check
+	VarUsageNone               VarUsage = iota
+	VarUsageDirectCheck                 // Direct boolean check,    e.g. `if tt.ok` or `if !localBool`
+	VarUsageComparison                  // Binary comparison check,    e.g. `if tt.val == 5`
+	VarUsageMethodReceiver              // Method call receiver,    e.g. `if tt.field.IsValid()`
+	VarUsageFunctionCall                // Local function call,    e.g. `if tt.setup()` or `if localFunc()`
+	VarUsageFunctionArg                 // Function call argument,    e.g. `if helper(tt.val)`
+	VarUsageComputation                 // Involved in a computation,    e.g. `if val/2 > 10`
+	VarUsageTypeAssert                  // Involved in a type assertion,    e.g. `if val.(string) == "hello"`
+	VarUsageVariableAssignment          // Variable assignment in init statement, e.g. `if got := ...`
+	VarUsageOther                       // Other type of check
 )
 
-func (ict IfVarUsage) String() string {
+func (ict VarUsage) String() string {
 	switch ict {
-	case IfVarUsageDirectCheck:
+	case VarUsageDirectCheck:
 		return "direct check"
-	case IfVarUsageComparison:
+	case VarUsageComparison:
 		return "comparison"
-	case IfVarUsageMethodReceiver:
+	case VarUsageMethodReceiver:
 		return "method receiver"
-	case IfVarUsageFunctionCall:
+	case VarUsageFunctionCall:
 		return "function call"
-	case IfVarUsageFunctionArg:
+	case VarUsageFunctionArg:
 		return "function argument"
-	case IfVarUsageComputation:
+	case VarUsageComputation:
 		return "computation"
-	case IfVarUsageTypeAssert:
+	case VarUsageTypeAssert:
 		return "type assertion"
-	case IfVarUsageVariableAssignment:
+	case VarUsageVariableAssignment:
 		return "variable assignment"
-	case IfVarUsageOther:
+	case VarUsageOther:
 		return "other"
 	default:
 		return "none"
 	}
 }
 
-func (ict IfVarUsage) MarshalJSON() ([]byte, error) {
+func (ict VarUsage) MarshalJSON() ([]byte, error) {
 	return json.Marshal(ict.String())
 }
 
-func (ict *IfVarUsage) UnmarshalJSON(data []byte) error {
+func (ict *VarUsage) UnmarshalJSON(data []byte) error {
 	var str string
 	if err := json.Unmarshal(data, &str); err != nil {
 		return err
 	}
 	switch str {
 	case "direct check":
-		*ict = IfVarUsageDirectCheck
+		*ict = VarUsageDirectCheck
 	case "comparison":
-		*ict = IfVarUsageComparison
+		*ict = VarUsageComparison
 	case "method receiver":
-		*ict = IfVarUsageMethodReceiver
+		*ict = VarUsageMethodReceiver
 	case "function call":
-		*ict = IfVarUsageFunctionCall
+		*ict = VarUsageFunctionCall
 	case "function argument":
-		*ict = IfVarUsageFunctionArg
+		*ict = VarUsageFunctionArg
 	case "computation":
-		*ict = IfVarUsageComputation
+		*ict = VarUsageComputation
 	case "type assertion":
-		*ict = IfVarUsageTypeAssert
+		*ict = VarUsageTypeAssert
 	case "variable assignment":
-		*ict = IfVarUsageVariableAssignment
+		*ict = VarUsageVariableAssignment
 	case "other":
-		*ict = IfVarUsageOther
+		*ict = VarUsageOther
 	default:
-		*ict = IfVarUsageNone
+		*ict = VarUsageNone
 	}
 	return nil
 }

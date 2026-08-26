@@ -1,9 +1,9 @@
 {
   "ControlFlowStatements": [
     {
-      "content": "for _, tc := range tests {\n\tif tc.input \u003c 0 {\n\t\tt.Fatalf(\"input should not be negative: %d\", tc.input)\n\t} else if flag {\n\t\treturn // skip remaining tests\n\t} else if tc.input \u003c threshold/2 {\n\t\tcontinue // skip small inputs\n\t} else {\n\t\tif got := Double(tc.input); got != tc.want {\n\t\t\tt.Errorf(\"got %d, want %d\", got, tc.want)\n\t\t}\n\t}\n\n\tif tc.input%2 == 0 {\n\t\tif got := Double(tc.input); got \u003c tc.want {\n\t\t\tt.Errorf(\"got %d, want at least %d\", got, tc.want)\n\t\t}\n\t} else if helperConditional(\u0026tc) == 1 {\n\t\tflag = false\n\t}\n\thelperConditional(\u0026tc)\n}",
+      "content": "for _, tc := range tests {\n\tif tc.input \u003c 0 {\n\t\tt.Fatalf(\"input should not be negative: %d\", tc.input)\n\t} else if flag {\n\t\treturn // skip remaining tests\n\t} else if tc.input \u003c threshold/2 {\n\t\tcontinue // skip small inputs\n\t} else {\n\t\tif got := Double(tc.input); got != tc.want {\n\t\t\tt.Errorf(\"got %d, want %d\", got, tc.want)\n\t\t}\n\t}\n\n\tif tc.input%2 == 0 {\n\t\tswitch tc.input {\n\t\tcase 4:\n\t\t\tif got := Double(tc.input); got \u003c tc.want {\n\t\t\t\tt.Errorf(\"got %d, want at least %d\", got, tc.want)\n\t\t\t}\n\t\t\tfallthrough\n\t\tcase 6:\n\t\t\tflag = false\n\t\tdefault:\n\t\t\tif flag {\n\t\t\t\tflag = false\n\t\t\t}\n\t\t}\n\t} else if helperConditional(\u0026tc) == 1 {\n\t\tflag = false\n\t}\n\thelperConditional(\u0026tc)\n}",
       "delegated": false,
-      "doesExternalMutation": false,
+      "doesExternalMutation": true,
       "hasAssertion": {
         "delegated": false,
         "present": true
@@ -11,7 +11,7 @@
       "hasEarlyExit": true,
       "hasSubtest": false,
       "inHelper": false,
-      "indicatesTableDriven": true,
+      "indicatesTableDriven": false,
       "length": 7,
       "loopType": "range structs",
       "nestedStatements": [
@@ -126,7 +126,7 @@
                       "variables": [
                         {
                           "name": "got",
-                          "source": "if scope",
+                          "source": "init statement",
                           "usages": [
                             "variable assignment",
                             "comparison"
@@ -165,7 +165,7 @@
             {
               "condition": "tc.input%2 == 0",
               "delegated": false,
-              "doesExternalMutation": false,
+              "doesExternalMutation": true,
               "hasAssertion": {
                 "delegated": false,
                 "present": true
@@ -174,14 +174,14 @@
               "hasSubtest": false,
               "inHelper": false,
               "isTableBased": true,
-              "length": 1,
+              "length": 4,
               "nestedStatements": [
                 {
-                  "clauses": [
+                  "cases": [
                     {
-                      "condition": "got := Double(tc.input); got \u003c tc.want",
                       "delegated": false,
                       "doesExternalMutation": false,
+                      "expression": "4",
                       "hasAssertion": {
                         "delegated": false,
                         "present": true
@@ -189,41 +189,130 @@
                       "hasEarlyExit": false,
                       "hasSubtest": false,
                       "inHelper": false,
-                      "isTableBased": false,
+                      "isTableBased": true,
+                      "length": 2,
+                      "nestedStatements": [
+                        {
+                          "clauses": [
+                            {
+                              "condition": "got := Double(tc.input); got \u003c tc.want",
+                              "delegated": false,
+                              "doesExternalMutation": false,
+                              "hasAssertion": {
+                                "delegated": false,
+                                "present": true
+                              },
+                              "hasEarlyExit": false,
+                              "hasSubtest": false,
+                              "inHelper": false,
+                              "isTableBased": false,
+                              "length": 1,
+                              "totalLength": 1,
+                              "type": "then",
+                              "variables": [
+                                {
+                                  "name": "got",
+                                  "source": "init statement",
+                                  "usages": [
+                                    "variable assignment",
+                                    "comparison"
+                                  ]
+                                },
+                                {
+                                  "name": "tc.input",
+                                  "source": "scenario",
+                                  "usages": [
+                                    "function argument"
+                                  ]
+                                },
+                                {
+                                  "name": "tc.want",
+                                  "source": "scenario",
+                                  "usages": [
+                                    "comparison"
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "content": "if got := Double(tc.input); got \u003c tc.want {\n\tt.Errorf(\"got %d, want at least %d\", got, tc.want)\n}",
+                          "totalLength": 1
+                        }
+                      ],
+                      "totalLength": 3,
+                      "type": "case"
+                    },
+                    {
+                      "delegated": false,
+                      "doesExternalMutation": true,
+                      "expression": "6",
+                      "hasAssertion": false,
+                      "hasEarlyExit": false,
+                      "hasSubtest": false,
+                      "inHelper": false,
+                      "isTableBased": true,
                       "length": 1,
                       "totalLength": 1,
-                      "type": "then",
-                      "variables": [
+                      "type": "case"
+                    },
+                    {
+                      "delegated": false,
+                      "doesExternalMutation": true,
+                      "hasAssertion": false,
+                      "hasEarlyExit": false,
+                      "hasSubtest": false,
+                      "inHelper": false,
+                      "isTableBased": true,
+                      "length": 1,
+                      "nestedStatements": [
                         {
-                          "name": "got",
-                          "source": "if scope",
-                          "usages": [
-                            "variable assignment",
-                            "comparison"
-                          ]
-                        },
-                        {
-                          "name": "tc.input",
-                          "source": "scenario",
-                          "usages": [
-                            "function argument"
-                          ]
-                        },
-                        {
-                          "name": "tc.want",
-                          "source": "scenario",
-                          "usages": [
-                            "comparison"
-                          ]
+                          "clauses": [
+                            {
+                              "condition": "flag",
+                              "delegated": false,
+                              "doesExternalMutation": true,
+                              "hasAssertion": false,
+                              "hasEarlyExit": false,
+                              "hasSubtest": false,
+                              "inHelper": false,
+                              "isTableBased": false,
+                              "length": 1,
+                              "totalLength": 1,
+                              "type": "then",
+                              "variables": [
+                                {
+                                  "name": "flag",
+                                  "source": "test scope",
+                                  "usages": [
+                                    "direct check"
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "content": "if flag {\n\tflag = false\n}",
+                          "totalLength": 1
                         }
-                      ]
+                      ],
+                      "totalLength": 2,
+                      "type": "default"
                     }
                   ],
-                  "content": "if got := Double(tc.input); got \u003c tc.want {\n\tt.Errorf(\"got %d, want at least %d\", got, tc.want)\n}",
-                  "totalLength": 1
+                  "content": "switch tc.input {\ncase 4:\n\tif got := Double(tc.input); got \u003c tc.want {\n\t\tt.Errorf(\"got %d, want at least %d\", got, tc.want)\n\t}\n\tfallthrough\ncase 6:\n\tflag = false\ndefault:\n\tif flag {\n\t\tflag = false\n\t}\n}",
+                  "target": "tc.input",
+                  "totalLength": 6,
+                  "variables": [
+                    {
+                      "name": "tc.input",
+                      "source": "scenario",
+                      "usages": [
+                        "direct check"
+                      ]
+                    }
+                  ]
                 }
               ],
-              "totalLength": 2,
+              "totalLength": 10,
               "type": "then",
               "variables": [
                 {
@@ -420,8 +509,8 @@
               ]
             }
           ],
-          "content": "if tc.input%2 == 0 {\n\tif got := Double(tc.input); got \u003c tc.want {\n\t\tt.Errorf(\"got %d, want at least %d\", got, tc.want)\n\t}\n} else if helperConditional(\u0026tc) == 1 {\n\tflag = false\n}",
-          "totalLength": 3
+          "content": "if tc.input%2 == 0 {\n\tswitch tc.input {\n\tcase 4:\n\t\tif got := Double(tc.input); got \u003c tc.want {\n\t\t\tt.Errorf(\"got %d, want at least %d\", got, tc.want)\n\t\t}\n\t\tfallthrough\n\tcase 6:\n\t\tflag = false\n\tdefault:\n\t\tif flag {\n\t\t\tflag = false\n\t\t}\n\t}\n} else if helperConditional(\u0026tc) == 1 {\n\tflag = false\n}",
+          "totalLength": 11
         },
         {
           "clauses": [
@@ -584,7 +673,7 @@
           "totalLength": 1
         }
       ],
-      "totalLength": 15
+      "totalLength": 23
     }
   ],
   "ImportedPackages": [
@@ -738,7 +827,7 @@
           "stmt": "helperConditional(\u0026tc)"
         }
       ],
-      "stmt": "for _, tc := range tests {\n\tif tc.input \u003c 0 {\n\t\tt.Fatalf(\"input should not be negative: %d\", tc.input)\n\t} else if flag {\n\t\treturn // skip remaining tests\n\t} else if tc.input \u003c threshold/2 {\n\t\tcontinue // skip small inputs\n\t} else {\n\t\tif got := Double(tc.input); got != tc.want {\n\t\t\tt.Errorf(\"got %d, want %d\", got, tc.want)\n\t\t}\n\t}\n\n\tif tc.input%2 == 0 {\n\t\tif got := Double(tc.input); got \u003c tc.want {\n\t\t\tt.Errorf(\"got %d, want at least %d\", got, tc.want)\n\t\t}\n\t} else if helperConditional(\u0026tc) == 1 {\n\t\tflag = false\n\t}\n\thelperConditional(\u0026tc)\n}"
+      "stmt": "for _, tc := range tests {\n\tif tc.input \u003c 0 {\n\t\tt.Fatalf(\"input should not be negative: %d\", tc.input)\n\t} else if flag {\n\t\treturn // skip remaining tests\n\t} else if tc.input \u003c threshold/2 {\n\t\tcontinue // skip small inputs\n\t} else {\n\t\tif got := Double(tc.input); got != tc.want {\n\t\t\tt.Errorf(\"got %d, want %d\", got, tc.want)\n\t\t}\n\t}\n\n\tif tc.input%2 == 0 {\n\t\tswitch tc.input {\n\t\tcase 4:\n\t\t\tif got := Double(tc.input); got \u003c tc.want {\n\t\t\t\tt.Errorf(\"got %d, want at least %d\", got, tc.want)\n\t\t\t}\n\t\t\tfallthrough\n\t\tcase 6:\n\t\t\tflag = false\n\t\tdefault:\n\t\t\tif flag {\n\t\t\t\tflag = false\n\t\t\t}\n\t\t}\n\t} else if helperConditional(\u0026tc) == 1 {\n\t\tflag = false\n\t}\n\thelperConditional(\u0026tc)\n}"
     }
   ],
   "RefactorResult": {
@@ -756,7 +845,7 @@
     "hasFunctionFields": false,
     "isTableDriven": true,
     "nameField": "name",
-    "runner": "for _, tc := range tests {\n\tif tc.input \u003c 0 {\n\t\tt.Fatalf(\"input should not be negative: %d\", tc.input)\n\t} else if flag {\n\t\treturn // skip remaining tests\n\t} else if tc.input \u003c threshold/2 {\n\t\tcontinue // skip small inputs\n\t} else {\n\t\tif got := Double(tc.input); got != tc.want {\n\t\t\tt.Errorf(\"got %d, want %d\", got, tc.want)\n\t\t}\n\t}\n\n\tif tc.input%2 == 0 {\n\t\tif got := Double(tc.input); got \u003c tc.want {\n\t\t\tt.Errorf(\"got %d, want at least %d\", got, tc.want)\n\t\t}\n\t} else if helperConditional(\u0026tc) == 1 {\n\t\tflag = false\n\t}\n\thelperConditional(\u0026tc)\n}",
+    "runner": "for _, tc := range tests {\n\tif tc.input \u003c 0 {\n\t\tt.Fatalf(\"input should not be negative: %d\", tc.input)\n\t} else if flag {\n\t\treturn // skip remaining tests\n\t} else if tc.input \u003c threshold/2 {\n\t\tcontinue // skip small inputs\n\t} else {\n\t\tif got := Double(tc.input); got != tc.want {\n\t\t\tt.Errorf(\"got %d, want %d\", got, tc.want)\n\t\t}\n\t}\n\n\tif tc.input%2 == 0 {\n\t\tswitch tc.input {\n\t\tcase 4:\n\t\t\tif got := Double(tc.input); got \u003c tc.want {\n\t\t\t\tt.Errorf(\"got %d, want at least %d\", got, tc.want)\n\t\t\t}\n\t\t\tfallthrough\n\t\tcase 6:\n\t\t\tflag = false\n\t\tdefault:\n\t\t\tif flag {\n\t\t\t\tflag = false\n\t\t\t}\n\t\t}\n\t} else if helperConditional(\u0026tc) == 1 {\n\t\tflag = false\n\t}\n\thelperConditional(\u0026tc)\n}",
     "scenarioStructName": "tests",
     "scenarioType": "struct{name string; input int; want int}",
     "scenarios": [
@@ -767,7 +856,7 @@
   },
   "TestCase": {
     "filePath": "",
-    "funcDecl": "// TestConditionals has multiple complex if/else chains and nested conditionals both inside and outside the runner loop.\nfunc TestConditionals(t *testing.T) {\n\tflag := false\n\tthreshold := 10\n\tif threshold \u003c 0 {\n\t\tt.Fatalf(\"unexpected negative threshold: %d\", threshold)\n\t} else if threshold == 0 {\n\t\tflag = true\n\t\tt.Log(\"zero threshold\")\n\t}\n\ttests := []scenario{\n\t\t{name: \"small\", input: 4, want: 8},\n\t\t{name: \"medium\", input: 6, want: 12},\n\t}\n\tfor _, tc := range tests {\n\t\tif tc.input \u003c 0 {\n\t\t\tt.Fatalf(\"input should not be negative: %d\", tc.input)\n\t\t} else if flag {\n\t\t\treturn // skip remaining tests\n\t\t} else if tc.input \u003c threshold/2 {\n\t\t\tcontinue // skip small inputs\n\t\t} else {\n\t\t\tif got := Double(tc.input); got != tc.want {\n\t\t\t\tt.Errorf(\"got %d, want %d\", got, tc.want)\n\t\t\t}\n\t\t}\n\n\t\tif tc.input%2 == 0 {\n\t\t\tif got := Double(tc.input); got \u003c tc.want {\n\t\t\t\tt.Errorf(\"got %d, want at least %d\", got, tc.want)\n\t\t\t}\n\t\t} else if helperConditional(\u0026tc) == 1 {\n\t\t\tflag = false\n\t\t}\n\t\thelperConditional(\u0026tc)\n\t}\n}",
+    "funcDecl": "// TestConditionals has multiple complex if/else chains and nested conditionals both inside and outside the runner loop.\nfunc TestConditionals(t *testing.T) {\n\tflag := false\n\tthreshold := 10\n\tif threshold \u003c 0 {\n\t\tt.Fatalf(\"unexpected negative threshold: %d\", threshold)\n\t} else if threshold == 0 {\n\t\tflag = true\n\t\tt.Log(\"zero threshold\")\n\t}\n\ttests := []scenario{\n\t\t{name: \"small\", input: 4, want: 8},\n\t\t{name: \"medium\", input: 6, want: 12},\n\t}\n\tfor _, tc := range tests {\n\t\tif tc.input \u003c 0 {\n\t\t\tt.Fatalf(\"input should not be negative: %d\", tc.input)\n\t\t} else if flag {\n\t\t\treturn // skip remaining tests\n\t\t} else if tc.input \u003c threshold/2 {\n\t\t\tcontinue // skip small inputs\n\t\t} else {\n\t\t\tif got := Double(tc.input); got != tc.want {\n\t\t\t\tt.Errorf(\"got %d, want %d\", got, tc.want)\n\t\t\t}\n\t\t}\n\n\t\tif tc.input%2 == 0 {\n\t\t\tswitch tc.input {\n\t\t\tcase 4:\n\t\t\t\tif got := Double(tc.input); got \u003c tc.want {\n\t\t\t\t\tt.Errorf(\"got %d, want at least %d\", got, tc.want)\n\t\t\t\t}\n\t\t\t\tfallthrough\n\t\t\tcase 6:\n\t\t\t\tflag = false\n\t\t\tdefault:\n\t\t\t\tif flag {\n\t\t\t\t\tflag = false\n\t\t\t\t}\n\t\t\t}\n\t\t} else if helperConditional(\u0026tc) == 1 {\n\t\t\tflag = false\n\t\t}\n\t\thelperConditional(\u0026tc)\n\t}\n}",
     "importPath": "",
     "name": "TestConditionals",
     "package": "sampleproj",

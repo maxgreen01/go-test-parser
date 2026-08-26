@@ -48,7 +48,7 @@ type AnalyzeOptions struct {
 	KeepRefactoredFiles bool   `long:"keep-refactored-files" description:"Whether to retain the results of refactored test cases by NOT restoring the original source files after refactoring"`
 	AnalyzeLoops        bool   `long:"analyze-loops" description:"Whether to perform an additional, more detailed analysis of all the loops detected in each test case"`
 	AnalyzeConditionals bool   `long:"analyze-conditionals" description:"Whether to perform an additional, more detailed analysis of all the if/else chains detected in table-driven tests"`
-	AnalyzeControlFlow  bool   `long:"analyze-control-flow" description:"Whether to perform a unified control flow analysis combining the loop and conditional analyses in table-driven tests"`
+	AnalyzeControlFlow  bool   `long:"analyze-control-flow" description:"Whether to perform a unified control flow analysis on table-driven tests"`
 	CalculateComplexity bool   `long:"calculate-complexity" description:"Whether to calculate complexity metrics for detected table-driven tests and rank them by severity"`
 }
 

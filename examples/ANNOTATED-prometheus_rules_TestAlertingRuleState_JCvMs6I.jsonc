@@ -395,7 +395,9 @@
         "content": "if other := AlertState(i); other == state {\n\tif other.String() != state.String() {\n\t\tt.Errorf(\"unexpected AlertState string, want:%q got:%q\", other.String(), state.String())\n\t}\n}",
 
         // The total number of statements contained in this if/else chain and all its nested statements, not
-        // including statements that are contained in other functions.
+        // including statements that are contained in other functions. The clauses themselves (i.e. the "if" or
+        // "else if" lines) are not counted here, and are instead counted toward the length of the statement
+        // containing this if/else chain.
         "totalLength": 2,
 
         // Information about each individual clause of this if/else chain.
@@ -417,7 +419,8 @@
                 // The classification of the location where the variable is defined.
                 // 
                 // - If the variable is the detected scenario data structure or one of its fields, this will be "scenario".
-                // - If the variable is defined in the initialization statement of this clause, this will be "if scope".
+                // - If the variable is defined in the initialization statement of a clause in this if/else chain, this
+                //   will be "init statement".
                 // - If the variable is defined in the surrounding table-driven runner loop, this will be "loop scope".
                 // - If the variable is defined within a helper function or local closure, this will be "helper function".
                 // - If the variable is defined in the surrounding test function, this will be "test scope".
@@ -426,7 +429,7 @@
                 // - If the variable is defined as a global VARIABLE in this package or imported from another package,
                 //   this will be "package var".
                 // - If the variable's source cannot be determined, this will be "unknown".
-                "source": "if scope",
+                "source": "init statement",
 
                 // The classifications of the ways that this variable is used in the clause's condition.
                 // 
@@ -594,7 +597,7 @@
                   "variables": [
                     {
                       "name": "other",
-                      "source": "if scope",
+                      "source": "init statement",
                       "usages": [
                         "variable assignment",
                         "comparison"

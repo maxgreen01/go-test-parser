@@ -636,3 +636,29 @@ func IsScopeAncestor(outer, inner *types.Scope) bool {
 	}
 	return false
 }
+
+// Returns whether the object was defined in the inner scope or any of its ancestor scopes up to (and including) outer.
+// If outer is nil, it defaults to inner (only checking the inner scope).
+func IsObjectDefinedInScopeChain(obj types.Object, inner, outer *types.Scope) bool {
+	if obj == nil || inner == nil {
+		return false
+	}
+	if outer == nil {
+		outer = inner
+	}
+
+	target := obj.Parent()
+	if target == nil {
+		return false
+	}
+
+	for curr := inner; curr != nil; curr = curr.Parent() {
+		if curr == target {
+			return true
+		}
+		if curr == outer {
+			break
+		}
+	}
+	return false
+}

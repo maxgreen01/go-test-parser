@@ -134,6 +134,127 @@ func TestTableBasedConditionals(t *testing.T) {
 			if testConst < 0 { // not table-based
 			}
 		}
+
+		if val := tc.input; false { // not table-based because condition has no table-based parts
+		} else if added := val + 1; false { // not table-based because condition has no table-based parts
+		} else if val := -1; val > 0 { // not table-based because table-based variable is shadowed by one that is not table-based
+		} else if added > 0 { // table-based using initializer variable from an earlier clause
+		}
+
+		// ======= switch statements =======
+
+		// simple table-based switch expression
+		switch tc.input {
+		case testVar: // not table-based (`tc.input == testVar`)
+		case testConst: // table-based (`tc.input == testConst`)
+		default: // table-based because in a chain below a table-based case
+		}
+
+		// more complex table-based switch expression
+		switch len(tc.name) + 1 {
+		case testVar: // not table-based (`len(tc.name) + 1 == testVar`)
+		case 10: // table-based (`len(tc.name) + 1 == 10`)
+		}
+
+		// table-based switch expression involving initializer
+		switch val := tc.input; val {
+		case packageVar: // not table-based (`tc.input == packageVar`)
+		case 20: // table-based (`tc.input == 20`)
+		default: // table-based because in a chain below a table-based case
+		}
+
+		// table-based switch expression involving regular variable in initializer
+		switch input, other := tc.input, packageVar; input {
+		case other: // not table-based (`input == other`)
+		case strings.Count("strawberry", "r"): // not table-based (`input == strings.Count(...)`)
+		case testConst: // table-based (`input == testConst`)
+		}
+
+		// cases with multiple expressions are evaluated like OR operations
+		switch tc.input {
+		case testVar, packageVar: // not table-based (`tc.input == testVar || tc.input == packageVar`)
+		case testConst, packageVar: // table-based (`tc.input == testConst || tc.input == packageVar`)
+		}
+
+		// missing switch expression is equivalent to `true`, so each case is evaluated like an if clause
+		switch {
+		case testVar == 10 || testConst < 200: // not table-based
+		case tc.mapData["asdf"] == 9: // table-based
+		case testConst == 5: // not table-based on its own, but table-based because in a chain below a table-based case
+		}
+
+		// missing switch expression with initializer
+		switch x := tc.input; {
+		case testVar == 2: // not table-based
+		case x == 10: // table-based
+		case tc.want == x && x > packageVar: // table-based
+		case x == testVar: // not table-based on its own, but table-based because in a chain below a table-based case
+		default: // table-based because in a chain below a table-based case
+		}
+
+		// type switch on table-based variable, so all cases are table-based
+		switch data := tc.anyData; data.(type) {
+		case nil:
+		case string:
+		default:
+		}
+
+		// ======= switch statements on non-table-based expressions =======
+
+		// disallowed variable as switch expression, so all cases are not table-based
+		switch x := testVar; x {
+		case 2: // not table-based (`testVar == 2`)
+		case tc.input: // not table-based (`testVar == tc.input`)
+		default: // not table-based
+		}
+
+		// neutral variable as switch expression
+		switch packageConst {
+		case 20: // not table-based (`packageConst == 20`)
+		case testVar: // not table-based (`packageConst == testVar`)
+		case tc.input: // table-based (`packageConst == tc.input`)
+		}
+
+		// type switch on non-table-based variable, so all cases are not table-based
+		switch data := any("data"); data.(type) {
+		case string:
+		case int:
+		default:
+		}
+
+		// ======= other switch statement behavior =======
+
+		// position of "default" case has no effect on table-based status
+		switch tc.input {
+		default: // table-based because the last regular case in the chain is table-based
+		case 100: // table-based
+		case 200: // not table-based on its own, but table-based because in a chain below a table-based case
+		}
+
+		// fallthrough has no effect on table-based status
+		switch {
+		case testVar == 10: // not table-based
+		case testConst == 30: // not table-based
+			fallthrough
+		case tc.input == 10: // table-based
+			fallthrough
+		case testConst == 5: // not table-based on its own, but table-based because in a chain below a table-based case
+			fallthrough
+		default: // table-based because in a chain below a table-based case
+		}
+
+		// nesting behaves the same as if/else chains
+		switch tc.input {
+		case 1: // table-based
+			switch testVar { // not table-based, but counted toward the length of its table-based parent
+			case 2: // not table-based
+				if tc.shouldErr { // table-based
+				}
+			default: // not table-based
+				if tc.shouldErr { // table-based
+				}
+			}
+		}
 	}
 }
 

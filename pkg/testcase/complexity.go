@@ -91,7 +91,8 @@ func (ar *AnalysisResult) CalculateComplexity() ComplexityMetrics {
 
 // =========================================== Individual Metric Calculations ===========================================
 
-// todo cleanup - would be nice to use interface methods instead of repeated type switches
+// todo cleanup - would be nice to use interface methods instead of repeated type switches with duplicated contents
+// todo cleanup - especially relevant for table-based conditionals (i.e. If[Stmt/Clause] and Switch[Stmt/Clause] which have similar structures)
 
 // countTableBasedSubtests recursively counts the number of table-based subtests within a given control flow statement.
 // This only counts subtests within table-based conditionals, excluding those that are contained inside larger table-based subtests.
@@ -126,6 +127,23 @@ func countTableBasedSubtests(cfs ControlFlowStatement, tc *TestCase, insideTable
 				count += countTableBasedSubtests(nested, tc, clauseInsideTableBased, tableBasedParentBodies, parsedStmts)
 			}
 		}
+	case *SwitchStmt:
+		for _, sc := range stmt.Cases {
+			// Only count subtests inside cases with a table-based context that aren't already inside a larger table-based subtest
+			caseInsideTableBased := insideTableBased || sc.IsTableBased
+			if caseInsideTableBased && !insideTableBasedSubtest {
+				count += sc.NumSubtests
+			}
+
+			// If this case is table-based, add it to the list of table-based parents for recursion
+			if sc.IsTableBased && sc.BodyBlock != nil {
+				tableBasedParentBodies = append(slices.Clone(tableBasedParentBodies), sc.BodyBlock)
+			}
+
+			for _, nested := range sc.NestedStatements {
+				count += countTableBasedSubtests(nested, tc, caseInsideTableBased, tableBasedParentBodies, parsedStmts)
+			}
+		}
 	case *Loop:
 		// Only count subtests inside loops with a table-based context that aren't already inside a larger table-based subtest
 		if insideTableBased && !insideTableBasedSubtest {
@@ -146,6 +164,7 @@ func calcTotalTableBasedLength(cfs ControlFlowStatement, runnerFunc ast.Node) in
 	if !countHelperLength && !asttools.IsNodeInside(cfs.GetEnclosingFunction(), runnerFunc) {
 		return 0
 	}
+	
 	length := 0
 	switch stmt := cfs.(type) {
 	case *IfStmt:
@@ -159,6 +178,23 @@ func calcTotalTableBasedLength(cfs ControlFlowStatement, runnerFunc ast.Node) in
 			for _, nested := range clause.NestedStatements {
 				length += calcTotalTableBasedLength(nested, runnerFunc)
 			}
+		}
+	case *SwitchStmt:
+		hasTableBasedCase := false
+		for _, sc := range stmt.Cases {
+			// Found a table-based case, so save its length (plus 1 for the case itself) and don't check into its nested statements
+			if sc.IsTableBased {
+				hasTableBasedCase = true
+				length += sc.TotalLength + 1
+				continue
+			}
+			// For non-table-based cases, check their nested statements for table-based conditionals
+			for _, nested := range sc.NestedStatements {
+				length += calcTotalTableBasedLength(nested, runnerFunc)
+			}
+		}
+		if hasTableBasedCase {
+			length += 1
 		}
 	case *Loop:
 		// Check nested statements for table-based conditionals
@@ -185,6 +221,14 @@ func findMaxAssertionDepth(cfs ControlFlowStatement, runnerFunc ast.Node, currDe
 		currDepth++
 		for _, clause := range stmt.Clauses {
 			if clause.HasAssertion.Present && !clause.HasAssertion.Delegated {
+				maxDepth = currDepth
+			}
+		}
+	case *SwitchStmt:
+		// All conditionals increment the current depth
+		currDepth++
+		for _, sc := range stmt.Cases {
+			if sc.HasAssertion.Present && !sc.HasAssertion.Delegated {
 				maxDepth = currDepth
 			}
 		}
@@ -223,14 +267,8 @@ func calculatePctTableFieldsOnlyInConditionals(ar *AnalysisResult, runnerLoopCfs
 	// Collect the AST nodes for all table-based conditional clauses, which are the only places where table fields are allowed to be used for this metric.
 	// These implicitly include the initializer, condition, and body of each clause.
 	var tableBasedClauseNodes []ast.Node
-	clauses := collectIfClauses([]ControlFlowStatement{runnerLoopCfs})
-	for _, clause := range clauses {
-		if !clause.IsTableBased {
-			continue
-		}
-		if clauseAst := tc.DstToAst(clause.GetDstStmt()); clauseAst != nil {
-			tableBasedClauseNodes = append(tableBasedClauseNodes, clauseAst)
-		}
+	for _, clauseAst := range collectTableBasedClauses([]ControlFlowStatement{runnerLoopCfs}, tc) {
+		tableBasedClauseNodes = append(tableBasedClauseNodes, clauseAst)
 	}
 
 	// Check one-by-one if each field is only used inside table-based conditionals.
@@ -284,19 +322,32 @@ func calculatePctTableFieldsOnlyInConditionals(ar *AnalysisResult, runnerLoopCfs
 	return float32(fieldsOnlyInConditionals) / float32(len(allFields)) * 100.0
 }
 
-// collectIfClauses returns all IfClause structs contained within a list of control flow statements, including their nested statements.
-func collectIfClauses(cfsList []ControlFlowStatement) []*IfClause {
-	var clauses []*IfClause
+// collectTableBasedClauses returns the AST nodes for all table-based conditional clauses/cases within a list of control flow statements, including nested ones.
+func collectTableBasedClauses(cfsList []ControlFlowStatement, tc *TestCase) []ast.Node {
+	var nodes []ast.Node
 	for _, cfs := range cfsList {
 		switch stmt := cfs.(type) {
 		case *IfStmt:
 			// Specifically collect the IfClause structs
 			for _, clause := range stmt.Clauses {
-				clauses = append(clauses, clause)
+				if clause.IsTableBased {
+					if clauseAst := tc.DstToAst(clause.GetDstStmt()); clauseAst != nil {
+						nodes = append(nodes, clauseAst)
+					}
+				}
+			}
+		case *SwitchStmt:
+			// Specifically collect the SwitchClause structs
+			for _, sc := range stmt.Cases {
+				if sc.IsTableBased {
+					if caseAst := tc.DstToAst(sc.GetDstStmt()); caseAst != nil {
+						nodes = append(nodes, caseAst)
+					}
+				}
 			}
 		}
-		// Collect clauses from children
-		clauses = append(clauses, collectIfClauses(cfs.GetNestedStmts())...)
+		// Collect nodes from children
+		nodes = append(nodes, collectTableBasedClauses(cfs.GetNestedStmts(), tc)...)
 	}
-	return clauses
+	return nodes
 }

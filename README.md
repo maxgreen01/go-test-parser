@@ -209,7 +209,7 @@ The following command-line options are only supported by the `analyze` command.
 | `--keep-refactored-files` | Whether to retain the results of refactored test cases by NOT restoring the original source files after refactoring  | `false`       | N/A                            |
 | `--analyze-loops`         | Whether to perform an additional, more detailed analysis of all the loops detected in each test case                 | `false`       | N/A                            |
 | `--analyze-conditionals`  | Whether to perform an additional, more detailed analysis of all the if/else chains detected in table-driven tests    | `false`       | N/A                            |
-| `--analyze-control-flow`  | Whether to perform a unified control flow analysis combining the loop and conditional analyses in table-driven tests | `false`       | N/A                            |
+| `--analyze-control-flow`  | Whether to perform a unified control flow analysis on table-driven tests                                             | `false`       | N/A                            |
 | `--calculate-complexity`  | Whether to calculate complexity metrics for detected table-driven tests and rank them by severity                    | `false`       | N/A                            |
 
 The `--refactor` option indicates which type of refactoring should be performed on certain detected test cases. After refactoring, the refactored function is saved as a field in the JSON output file for each affected test case. Note that the refactoring may modify helper functions defined in the same package, but these are not reflected in the JSON output. The allowed refactoring strategies are described as follows:
@@ -223,7 +223,7 @@ The `--analyze-loops` option enables a more comprehensive static analysis of all
 
 The `--analyze-conditionals` option enables a comprehensive static analysis of all if/else chains found within each table-driven test's scenario runner loop. When enabled, the generated JSON files for each test case will contain an `IfElseAnalysis` object that describes the structure and characteristics of each detected conditional. In particular, it characterizes the variables used in each condition check, tracks metadata features through chained and nested conditionals, and counts the length of each clause.
 
-The `--analyze-control-flow` option enables a comprehensive static analysis of all control flow statements (both loops and if/else chains together) found within each table-driven test's scenario runner loop. When enabled, the generated JSON files for each test case will contain a `ControlFlowStatements` array that describes each of the detected control flow statements using the same format as the individual loop and conditional analyses. Even though this performs the same underlying analysis as the individual loop and conditional analyses, this option is completely independent from the others.
+The `--analyze-control-flow` option enables a comprehensive static analysis of all control flow statements (loops, if/else chains, and switch statements) found within each table-driven test's scenario runner loop. When enabled, the generated JSON files for each test case will contain a `ControlFlowStatements` array that describes each of the detected control flow statements using the same format as the individual loop and conditional analyses. Even though this performs the same underlying analysis as the individual loop and conditional analyses, this option is completely independent from the others.
 
 The `--calculate-complexity` option estimates the complexity of all detected table-driven tests based on a set of predefined metrics, with a focus on detecting conditional logic inside the scenario runner loop. These tests are then sorted by overall complexity and saved to a separate file named `<project>-complexity-scores.csv` (in the same directory as the main output report) to allow for easier identification of the most complex tests based on each metric. Enabling this option automatically enables the `--analyze-control-flow` option.
 
@@ -235,13 +235,21 @@ These metrics are each weighted to reflect their relative impact on a test's com
 
 In many cases, refactoring an overly complex test may involve splitting the table-driven test into multiple parts that each contain less conditional logic, and therefore have lower overall complexity scores. For example, splitting a complex table-driven test into separate test functions for the error and non-error cases may reduce the need for conditional logic that checks the different expected behaviors.
 
-Some of these metrics focus specifically on conditionals inside the runner loop that are controlled by scenario fields, which we refer to as "table-based conditionals". A "table-based conditional" is defined as an if/else clause that satisfies either of the following conditions:
+Some of these metrics focus specifically on conditionals inside the runner loop that are controlled by scenario fields, which we refer to as "table-based conditionals". A "table-based conditional" is defined according to the following rules:
 
-1. Its condition, when split across all top-level consecutive `&&` and `||` logical operators, contains at least one expression that:
+An **if/else clause** is table-based if it satisfies at least one of the following conditions:
+
+1. Its condition (when split across all top-level consecutive `&&` and `||` logical operators) contains at least one expression that:
    - Involves one or more scenario fields or the variables defined by the runner loop, AND
    - Does not involve any other variables, except constants, AND
    - Does not involve any function calls, except built-in functions or scenario function fields.
 2. It follows another table-based conditional clause in the same if/else chain.
+
+A **switch clause** is table-based if it satisfies at least one of the following conditions:
+
+1. For expression switches, the implicit `==` comparison of the switch expression against the case expression (where multiple case expressions are combined with implicit OR operators) would be considered table-based if it was the condition of an `if` clause.
+2. For type switches, the switch expression is table-based.
+3. It follows another table-based switch case in the same switch statement, or is the `default` case when the last regular case is table-based.
 
 #### Complexity Metrics
 
@@ -263,7 +271,7 @@ The following metrics are used to measure the overall complexity of a table-driv
    - *Example*: [Grafana's TestService_Authenticate](https://github.com/grafana/grafana/blob/a100054f212653d1f15ae4fc80e98c9548c77f86/pkg/services/authn/authnimpl/service_test.go#L182-L261) has most of the test's logic inside the `if len(tt.expectedErrors) == 0` condition
 
 4. Maximum Assertion Depth
-   - *Definition*: The maximum depth of any assertion within if/else statements relative to the runner loop. Depth starts at 0 for assertions directly in the runner loop, and increments by 1 for every nested conditional statement. Assertions in helper functions are not considered.
+   - *Definition*: The maximum depth of any assertion within if/else or switch statements relative to the runner loop. Depth starts at 0 for assertions directly in the runner loop, and increments by 1 for every nested conditional statement. Assertions in helper functions are not considered.
    - *Rationale*: A high assertion depth indicates that a test's assertions depend on several previous assertions, which can make it difficult to reason about the test's behavior by tracing through the preceding conditions. This goes against the ideal of "Minimize 'test depth'... the number of successive assertions that require previous assertions to hold" (from the Uber style guide).
    - *Example*: [Docker Compose's TestNewDockerPatternMatcher](https://github.com/docker/compose/blob/4732a2ed20a49c43a7b44bb4928259162c3ae3be/pkg/watch/dockerignore_test.go#L74-L107) has a maximum assertion depth of 2 because there are at most 2 nested conditionals around its `t.Errorf` statements.
 

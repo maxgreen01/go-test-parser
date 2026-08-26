@@ -61,9 +61,10 @@ type FeatureSet struct {
 	// Metadata fields
 	// TODO SOON make these unexported once all the remaining methods can be separated from TestCase and brought into this package. Also gonna have to deal with `cfs.GetEnclosingFunction()` once that happens...
 	Scope              *types.Scope   `json:"-"` // The scope corresponding to this block (including any "header" statements), used for finding external mutations
-	BodyBlock          *ast.BlockStmt `json:"-"` // The AST node corresponding to this block
+	BodyBlock          ast.Node       `json:"-"` // The AST node corresponding to this block
 	InnerEnclosingFunc ast.Node       `json:"-"` // The innermost AST function enclosing this block
 	OuterEnclosingFunc ast.Node       `json:"-"` // The outermost AST function enclosing this block
+	MutatedObjects     []types.Object `json:"-"` // Objects mutated within this block or its children, used for bubbling up `DoesExternalMutation`
 }
 
 // NewFeatureSet creates a new FeatureSet without any features initialized.
@@ -95,9 +96,20 @@ func BubbleUp(parent *FeatureSet, child FeatureSet) {
 		parent.HasEarlyExit = parent.HasEarlyExit || child.HasEarlyExit
 	}
 
-	// Note: DoesExternalMutation is never bubbled up because child blocks may mutate variables defined in the parent, which is not
+	// Note: DoesExternalMutation isn't bubbled up directly because child blocks may mutate variables defined in the parent, which is not
 	// considered an external mutation for the parent block. This means DoesExternalMutation is recalculated for each block independently,
-	// which works because the assignments that happen inside the child are checked again during the parent's own analysis.
+	// which works because the assignments that happen inside the child are checked again during the parent's own analysis. This is performed
+	// by accumulating a list of objects mutated in this block and its children, then checking whether each object is defined outside this
+	// blocks's parent's scope.
+	for _, obj := range child.MutatedObjects {
+		if obj == nil {
+			continue
+		}
+		parent.MutatedObjects = append(parent.MutatedObjects, obj)
+		if parent.Scope != nil && !asttools.IsScopeAncestor(parent.Scope, obj.Parent()) {
+			parent.DoesExternalMutation = true
+		}
+	}
 
 	// If the block is located inside the test function (not delegated already), it should become delegated if
 	// any of its features are delegated, since they've already undergone all the relevant logic
