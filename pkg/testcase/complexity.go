@@ -164,7 +164,7 @@ func calcTotalTableBasedLength(cfs ControlFlowStatement, runnerFunc ast.Node) in
 	if !countHelperLength && !asttools.IsNodeInside(cfs.GetEnclosingFunction(), runnerFunc) {
 		return 0
 	}
-	
+
 	length := 0
 	switch stmt := cfs.(type) {
 	case *IfStmt:

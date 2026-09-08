@@ -197,7 +197,7 @@ type detectedDS struct {
 	structName     string
 	nameField      string
 	runnerIndexVar *types.Var
-	runnerValueVar   *types.Var
+	runnerValueVar *types.Var
 }
 
 // Checks if the provided expression represents a data structure used to store scenarios in a

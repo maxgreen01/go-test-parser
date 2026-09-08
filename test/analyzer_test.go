@@ -178,15 +178,15 @@ func TestAnalyzeWithComplexity(t *testing.T) {
 
 	// !! THIS STRUCT MUST BE UPDATED WHENEVER THE CSV REPORT FORMAT CHANGES !!
 	var rows []struct {
-		Project                      string `csv:"project"`
-		FilePath                     string `csv:"filePath"`
-		ImportPath                   string `csv:"importPath"`
-		Name                         string `csv:"name"`
-		OverallScore                 string `csv:"overallScore"`
-		NumSubtestsInConditionals    string `csv:"numSubtestsInConditionals"`
-		NumFunctionFields            string `csv:"numFunctionFields"`
-		PctRunnerStmtsInConditionals string `csv:"pctRunnerStmtsInConditionals"`
-		MaxAssertionDepth            string `csv:"maxAssertionDepth"`
+		Project                          string `csv:"project"`
+		FilePath                         string `csv:"filePath"`
+		ImportPath                       string `csv:"importPath"`
+		Name                             string `csv:"name"`
+		OverallScore                     string `csv:"overallScore"`
+		NumSubtestsInConditionals        string `csv:"numSubtestsInConditionals"`
+		NumFunctionFields                string `csv:"numFunctionFields"`
+		PctRunnerStmtsInConditionals     string `csv:"pctRunnerStmtsInConditionals"`
+		MaxAssertionDepth                string `csv:"maxAssertionDepth"`
 		PctTableFieldsOnlyInConditionals string `csv:"pctTableFieldsOnlyInConditionals"`
 	}
 

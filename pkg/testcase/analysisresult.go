@@ -23,7 +23,7 @@ type AnalysisResult struct {
 
 	// Refactoring result;  only available after running `AttemptRefactoring()`
 	RefactorResult RefactorResult // the result of refactoring the test case
-	
+
 	// TODO cleanup maybe find a cleaner way to pass around supplementary analysis fields and variables like LoopAnalysis,
 	//*   and likewise for calling the analysis functions and adjusting the CSV results accordingly.
 	//*   The custom result structs could also probably be replaced with `[]IfStmt` and `[]Loop` if they don't have any unique extra fields

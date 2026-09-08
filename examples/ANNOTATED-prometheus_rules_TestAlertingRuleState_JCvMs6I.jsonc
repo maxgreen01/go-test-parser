@@ -143,7 +143,7 @@
           "stmt": "validateState(t, got)",
           "children": [
             {
-              "stmt": "for i := 0; i \u003c 3; i++ {\n\tif other := AlertState(i); other == state {\n\t\tif other.String() != state.String() {\n\t\t\tt.Errorf(\"unexpected AlertState string, want:%q got:%q\", other.String(), state.String())\n\t\t}\n\t}\n}",
+              "stmt": "for i := 0; i \u003c 3; i++ {\n\tif other := AlertState(i); other == state {\n\t\tswitch other.String() {\n\t\tcase state.String():\n\t\t\t// Success\n\t\tdefault:\n\t\t\tif true {\n\t\t\t\tt.Errorf(\"unexpected AlertState string, want:%q got:%q\", other.String(), state.String())\n\t\t\t}\n\t\t}\n\t}\n}",
               "children": [
                 {
                   "stmt": "AlertState(i)"
@@ -321,13 +321,13 @@
         // field in the "ScenarioSet" object, which is determined using different criteria.
         "indicatesTableDriven": true,
 
-        // The total number of statements contained in this loop and all its nested statements, not
-        // including statements that are contained in other functions.
-        "totalLength": 5,
-
         // The number of statements contained directly in this loop, NOT including nested statements
         // or statements that are contained in other functions.
         "length": 5,
+        
+        // The total number of statements contained in this loop and all its nested statements, not
+        // including statements that are contained in other functions.
+        "totalLength": 5,
 
         // A boolean indicating whether the loop is located outside of the test function itself.
         "inHelper": false,
@@ -361,10 +361,10 @@
         "nestedStatements": [
           {
             "loopType": "iterative indexed",
-            "content": "for i := 0; i < 3; i++ {\n\tif other := AlertState(i); other == state {\n\t\tif other.String() != state.String() {\n\t\t\tt.Errorf(\"unexpected AlertState string, want:%q got:%q\", other.String(), state.String())\n\t\t}\n\t}\n}",
+            "content": "for i := 0; i < 3; i++ {\n\tif other := AlertState(i); other == state {\n\t\tswitch other.String() {\n\t\tcase state.String():\n\t\t\t// Success\n\t\tdefault:\n\t\t\tif true {\n\t\t\t\tt.Errorf(\"unexpected AlertState string, want:%q got:%q\", other.String(), state.String())\n\t\t\t}\n\t\t}\n\t}\n}",
             "indicatesTableDriven": true,
-            "totalLength": 1,
-            "length": 1,
+            "length": 7,
+            "totalLength": 7,
             "inHelper": true,
             "delegated": true,
             "hasSubtest": false,
@@ -392,13 +392,13 @@
     "conditionals": [
       {
         // The entire if/else chain's content, based on its AST representation.
-        "content": "if other := AlertState(i); other == state {\n\tif other.String() != state.String() {\n\t\tt.Errorf(\"unexpected AlertState string, want:%q got:%q\", other.String(), state.String())\n\t}\n}",
+        "content": "if other := AlertState(i); other == state {\n\tswitch other.String() {\n\tcase state.String():\n\t\t// Success\n\tdefault:\n\t\tif true {\n\t\t\tt.Errorf(\"unexpected AlertState string, want:%q got:%q\", other.String(), state.String())\n\t\t}\n\t}\n}",
 
         // The total number of statements contained in this if/else chain and all its nested statements, not
         // including statements that are contained in other functions. The clauses themselves (i.e. the "if" or
         // "else if" lines) are not counted here, and are instead counted toward the length of the statement
         // containing this if/else chain.
-        "totalLength": 2,
+        "totalLength": 5,
 
         // Information about each individual clause of this if/else chain.
         "clauses": [
@@ -450,14 +450,14 @@
               },
               {
                 "name": "i",
-                "source": "package var",
+                "source": "helper function",
                 "usages": [
                   "function argument"
                 ]
               },
               {
                 "name": "state",
-                "source": "package var",
+                "source": "helper function",
                 "usages": [
                   "comparison"
                 ]
@@ -469,7 +469,11 @@
 
             // The number of statements contained directly in this clause, NOT including nested statements
             // or statements that are contained in other functions.
-            "length": 1,
+            "length": 4,
+
+            // The total number of statements contained in this clause and all its nested statements, not
+            // including statements that are contained in other functions.
+            "totalLength": 5,
 
             // A boolean indicating whether the if/else chain is located outside of the test function itself.
             "inHelper": true,
@@ -502,30 +506,15 @@
             // in the same way.
             "nestedStatements": [
               {
-                "content": "if other.String() != state.String() {\n\tt.Errorf(\"unexpected AlertState string, want:%q got:%q\", other.String(), state.String())\n}",
+                "content": "if true {\n\tt.Errorf(\"unexpected AlertState string, want:%q got:%q\", other.String(), state.String())\n}",
                 "totalLength": 1,
                 "clauses": [
                   {
                     "type": "then",
-                    "condition": "other.String() != state.String()",
-                    "variables": [
-                      {
-                        "name": "other",
-                        "source": "package var",
-                        "usages": [
-                          "method receiver"
-                        ]
-                      },
-                      {
-                        "name": "state",
-                        "source": "package var",
-                        "usages": [
-                          "method receiver"
-                        ]
-                      }
-                    ],
+                    "condition": "true",
                     "isTableBased": false,
                     "length": 1,
+                    "totalLength": 1,
                     "inHelper": true,
                     "delegated": true,
                     "hasSubtest": false,
@@ -548,10 +537,12 @@
   // The "ControlFlowStatements" array contains information about all the control flow statements detected
   // in the runner loop of a table-driven test. The elements of this array have the same structure as the
   // objects detected during the loop and conditional analyses, but the statements are not limited to one
-  // particular type. Instead, loops and if/else chains can be detected and nested inside each other in
-  // any combination. To differentiate each type of control flow statement, compare the fields of each
-  // object to the structure of the corresponding loop or conditional analysis objects, or look at the
-  // "content" field to see the statement's AST representation.
+  // particular type. Instead, loops, if/else chains, and any other types of control flow statement can be
+  // detected and nested inside each other in any combination. To differentiate each type of control flow
+  // statement, look at the object's "content" field to see the statement's AST representation, or compare
+  // the object's fields with those documented in the other analysis modes. For control flow statements
+  // that do not appear in other analysis modes (e.g. switch statements), the documentation of each
+  // analysis field is provided below.
   //
   // This field is only present if the `--analyze-control-flow` option is set.
   "ControlFlowStatements": [
@@ -559,8 +550,8 @@
       "loopType": "range structs",
       "content": "for i, test := range tests {\n\trule := NewAlertingRule(test.name, nil, 0, 0, labels.EmptyLabels(), labels.EmptyLabels(), labels.EmptyLabels(), \"\", true, nil)\n\trule.active = test.active\n\tgot := rule.State()\n\trequire.Equal(t, test.want, got, \"test case %d unexpected AlertState, want:%d got:%d\", i, test.want, got)\n\tvalidateState(t, got)\n}",
       "indicatesTableDriven": true,
-      "totalLength": 5,
       "length": 5,
+      "totalLength": 5,
       "inHelper": false,
       "delegated": false,
       "hasSubtest": false,
@@ -573,10 +564,10 @@
       "nestedStatements": [
         {
           "loopType": "iterative indexed",
-          "content": "for i := 0; i < 3; i++ {\n\tif other := AlertState(i); other == state {\n\t\tif other.String() != state.String() {\n\t\t\tt.Errorf(\"unexpected AlertState string, want:%q got:%q\", other.String(), state.String())\n\t\t}\n\t}\n}",
+          "content": "for i := 0; i < 3; i++ {\n\tif other := AlertState(i); other == state {\n\t\tswitch other.String() {\n\t\tcase state.String():\n\t\t\t// Success\n\t\tdefault:\n\t\t\tif true {\n\t\t\t\tt.Errorf(\"unexpected AlertState string, want:%q got:%q\", other.String(), state.String())\n\t\t\t}\n\t\t}\n\t}\n}",
           "indicatesTableDriven": true,
-          "totalLength": 3,
           "length": 1,
+          "totalLength": 6,
           "inHelper": true,
           "delegated": true,
           "hasSubtest": false,
@@ -588,8 +579,8 @@
           "doesExternalMutation": false,
           "nestedStatements": [
             {
-              "content": "if other := AlertState(i); other == state {\n\tif other.String() != state.String() {\n\t\tt.Errorf(\"unexpected AlertState string, want:%q got:%q\", other.String(), state.String())\n\t}\n}",
-              "totalLength": 2,
+              "content": "if other := AlertState(i); other == state {\n\tswitch other.String() {\n\tcase state.String():\n\t\t// Success\n\tdefault:\n\t\tif true {\n\t\t\tt.Errorf(\"unexpected AlertState string, want:%q got:%q\", other.String(), state.String())\n\t\t}\n\t}\n}",
+              "totalLength": 5,
               "clauses": [
                 {
                   "type": "then",
@@ -605,21 +596,22 @@
                     },
                     {
                       "name": "i",
-                      "source": "package var",
+                      "source": "helper function",
                       "usages": [
                         "function argument"
                       ]
                     },
                     {
                       "name": "state",
-                      "source": "package var",
+                      "source": "helper function",
                       "usages": [
                         "comparison"
                       ]
                     }
                   ],
                   "isTableBased": false,
-                  "length": 1,
+                  "length": 3,
+                  "totalLength": 5,
                   "inHelper": true,
                   "delegated": true,
                   "hasSubtest": false,
@@ -631,39 +623,100 @@
                   "doesExternalMutation": false,
                   "nestedStatements": [
                     {
-                      "content": "if other.String() != state.String() {\n\tt.Errorf(\"unexpected AlertState string, want:%q got:%q\", other.String(), state.String())\n}",
-                      "totalLength": 1,
-                      "clauses": [
+                      // The entire switch statement's content, based on its AST representation.
+                      "content": "switch other.String() {\ncase state.String():\n\t// Success\ndefault:\n\tif true {\n\t\tt.Errorf(\"unexpected AlertState string, want:%q got:%q\", other.String(), state.String())\n\t}\n}",
+                      
+                      // The total number of statements contained in this switch statement and all its nested statements, not
+                      // including statements that are contained in other functions. The cases themselves are not counted here,
+                      // and are instead counted toward the length of the statement containing this switch statement.
+                      "totalLength": 2,
+
+                      // The string representation of the statement's initializer and expression, based on its AST representation.
+                      // This is omitted if the statement has no initializer or expression.
+                      "target": "other.String()",
+                      
+                      // Information about each of the variables and fields used inside this statement's initializer or expression,
+                      // if any. This follows the same structure as the corresponding field found in if/else clauses.
+                      "variables": [
                         {
-                          "type": "then",
-                          "condition": "other.String() != state.String()",
+                          "name": "other",
+                          "source": "helper function",
+                          "usages": [
+                            "method receiver"
+                          ]
+                        }
+                      ],
+
+                      // Information about each individual case of this switch statement.
+                      "cases": [
+                        {
+                          // The classification of the case's type. Either "case" or "default".
+                          "type": "case",
+
+                          // The condition corresponding to this clause, based on its AST representation.
+                          // This is omitted for "default" cases.
+                          "expression": "state.String()",
+
+                          // Information about each of the variables and fields used inside this case's "condition" expression.
                           "variables": [
                             {
-                              "name": "other",
-                              "source": "package var",
-                              "usages": [
-                                "method receiver"
-                              ]
-                            },
-                            {
                               "name": "state",
-                              "source": "package var",
+                              "source": "helper function",
                               "usages": [
                                 "method receiver"
                               ]
                             }
                           ],
+
+                          // These all follow the same structure as the corresponding fields found in if/else clauses.
+                          "isTableBased": false,
+                          "length": 0,
+                          "totalLength": 0,
+                          "inHelper": true,
+                          "delegated": true,
+                          "hasSubtest": false,
+                          "hasAssertion": false,
+                          "hasEarlyExit": false,
+                          "doesExternalMutation": false
+                        },
+                        {
+                          "type": "default",
                           "isTableBased": false,
                           "length": 1,
+                          "totalLength": 2,
                           "inHelper": true,
                           "delegated": true,
                           "hasSubtest": false,
                           "hasAssertion": {
                             "present": true,
-                            "delegated": false
+                            "delegated": true
                           },
                           "hasEarlyExit": false,
-                          "doesExternalMutation": false
+                          "doesExternalMutation": false,
+                          "nestedStatements": [
+                            {
+                              "content": "if true {\n\tt.Errorf(\"unexpected AlertState string, want:%q got:%q\", other.String(), state.String())\n}",
+                              "totalLength": 1,
+                              "clauses": [
+                                {
+                                  "type": "then",
+                                  "condition": "true",
+                                  "isTableBased": false,
+                                  "length": 1,
+                                  "totalLength": 1,
+                                  "inHelper": true,
+                                  "delegated": true,
+                                  "hasSubtest": false,
+                                  "hasAssertion": {
+                                    "present": true,
+                                    "delegated": false
+                                  },
+                                  "hasEarlyExit": false,
+                                  "doesExternalMutation": false
+                                }
+                              ]
+                            }
+                          ]
                         }
                       ]
                     }

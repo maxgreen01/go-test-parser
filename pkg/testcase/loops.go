@@ -33,7 +33,7 @@ func AnalyzeLoops(tc *TestCase, parsedStmts []*ExpandedStatement) *LoopAnalysisR
 	// Analyze each top-level statement's ExpandedStatement tree
 	for _, expanded := range parsedStmts {
 		cfa.nodeToExpanded = BuildNodeMap(expanded) // Rebuild the nodeToExpanded map for each individual statement being analyzed
-		
+
 		cfs := cfa.walk(expanded.Stmt, nil, topLevelSeen)
 		loopAnalysis.Loops = append(loopAnalysis.Loops, filterTyped[*Loop](cfs)...)
 	}

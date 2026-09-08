@@ -15,7 +15,7 @@ type SwitchStmt struct {
 	Content          string                      `json:"content"`             // The DST code of the full statement, converted to a string
 	TotalLength      int                         `json:"totalLength"`         // Total number of statements in this switch, including inside nested statements
 	Target           string                      `json:"target,omitempty"`    // String representation of the statement's initializer and expression
-	Variables        []*VarBehavior            `json:"variables,omitempty"` // Variables and fields used in the statement's initializer or expression, if any
+	Variables        []*VarBehavior              `json:"variables,omitempty"` // Variables and fields used in the statement's initializer or expression, if any
 	Cases            []*SwitchCase               `json:"cases"`               // List of all cases in the switch
 	stmt             dst.Stmt                    `json:"-"`                   // Underlying DST node (*dst.SwitchStmt or *dst.TypeSwitchStmt)
 	initVarStatuses  map[string]tableBasedStatus `json:"-"`                   // Tracks the table-based status of variables assigned in the statement's initializer and expression, if any
@@ -151,7 +151,7 @@ func (ss *SwitchStmt) GetEnclosingFunction() ast.Node {
 type SwitchCase struct {
 	Type                SwitchCaseType         `json:"type"`                 // Type of this case (case or default)
 	Expression          string                 `json:"expression,omitempty"` // String representation of the "condition" expression(s), if any
-	Variables           []*VarBehavior       `json:"variables,omitempty"`  // Variables and fields used in the "condition" expression, if any
+	Variables           []*VarBehavior         `json:"variables,omitempty"`  // Variables and fields used in the "condition" expression, if any
 	IsTableBased        bool                   `json:"isTableBased"`         // Whether the case represents table-based conditional logic
 	features.FeatureSet                        // Detected metadata features, embedded because it saves an unnecessary layer of nesting
 	NestedStatements    []ControlFlowStatement `json:"nestedStatements,omitempty"` // Additional control flow statements that are contained within this branch, if any

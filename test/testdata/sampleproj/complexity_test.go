@@ -135,10 +135,17 @@ func TestTableBasedConditionals(t *testing.T) {
 			}
 		}
 
+		// declared variables can be used in later clauses
 		if val := tc.input; false { // not table-based because condition has no table-based parts
 		} else if added := val + 1; false { // not table-based because condition has no table-based parts
 		} else if val := -1; val > 0 { // not table-based because table-based variable is shadowed by one that is not table-based
 		} else if added > 0 { // table-based using initializer variable from an earlier clause
+		}
+
+		// variables that are reassigned inside a clause's initializer are treated the same as newly-defined ones
+		var existingIfVar int
+		if existingIfVar = testVar; existingIfVar > 0 { // not table-based because var is reassigned to something that is NOT table-based
+		} else if existingIfVar = tc.input; existingIfVar > 0 { // table-based because var is reassigned to something that IS table-based
 		}
 
 		// ======= switch statements =======
@@ -223,6 +230,14 @@ func TestTableBasedConditionals(t *testing.T) {
 		}
 
 		// ======= other switch statement behavior =======
+
+		// variables that are reassigned inside a switch's initializer are treated the same as newly-defined ones
+		var existingSwitchVar int
+		switch existingSwitchVar = tc.input; existingSwitchVar {
+		case testVar: // not table-based (`tc.input == testVar`)
+		case 30: // table-based (`tc.input == 30`)
+		default: // table-based because in a chain below a table-based case
+		}
 
 		// position of "default" case has no effect on table-based status
 		switch tc.input {

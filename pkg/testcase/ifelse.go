@@ -393,14 +393,19 @@ func analyzeConditionPart(conditionPart dst.Node, cfa *controlFlowAnalyzer, cond
 
 		// Account for this variable in tracking whether the conditional is table-based.
 		// Always allow constant values, since they're effectively equivalent to literals.
-		switch behavior.Source {
+		varSource := behavior.Source
+		if _, isInit := initVarStatuses[name]; isInit {
+			// For table-based tracking, variables that were reassigned in the initializer should be considered as coming from the initializer statement
+			// even if they were originally defined in a disallowed source, because we know their exact value within the conditional because of the initializer.
+			varSource = VarSourceInitStmt
+		}
+		switch varSource {
 		case VarSourceScenario:
 			// Conditional can't be table-based without a scenario var
 			hasTableVar = true
 		case VarSourceInitStmt:
 			// If the variable was assigned in this conditional's initializer, then its impact on table-based status depends entirely
-			// on the corresponding value it was set to. Note that this includes existing variables that were reassigned even if they have
-			// sources that are usually disallowed, because we know for sure what they're being set to in the initializer.
+			// on the corresponding value it was set to
 			if initVarStatuses == nil || usage == VarUsageVariableAssignment {
 				// We're currently analyzing the initializer statement, so this shouldn't be reachable
 				break

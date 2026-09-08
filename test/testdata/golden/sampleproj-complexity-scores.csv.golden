@@ -20,7 +20,7 @@ project,filePath,importPath,name,overallScore,numSubtestsInConditionals,numFunct
 ,,,TestScenariosOtherPkgSubtest,61.7,0,0,66.66667,1,66.66667
 ,,,TestScenariosSameFileSubtest,61.7,0,0,66.66667,1,66.66667
 ,,,TestSliceRange,61.7,0,0,66.66667,1,66.66667
-,,,TestTableBasedConditionals,57.9,0,1,63.716816,0,55.555557
+,,,TestTableBasedConditionals,57.5,0,1,62.80992,0,55.555557
 ,,,TestMultipleTdLoops,35,0,0,66.66667,1,0
 ,,,TestRangeNonStruct,35,0,0,66.66667,1,0
 ,,,TestRangeOther,35,0,0,66.66667,1,0
